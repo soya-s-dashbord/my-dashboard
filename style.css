@@ -564,6 +564,25 @@ textarea {
 .tabs {
   margin:16px 0;
 }
+.heading:has(+.calendar-tabs) {margin-bottom:12px}
+.tabs.calendar-tabs {margin:0 0 12px}
+.calendar-tabs [data-act="cloud:calendar"] {margin-left:auto}
+.card.calendar-options {
+  display:flex;
+  flex-wrap:wrap;
+  align-items:center;
+  gap:6px 16px;
+  padding:12px 16px;
+}
+.calendar-options .panelhead,.calendar-options [role=status],.calendar-options .checks {margin:0}
+.calendar-options h2 {font-size:16px}
+.calendar-options [role=status] {font-size:14px;color:var(--muted)}
+.calendar-options .checks {flex-basis:100%;gap:4px 8px}
+.calendar-options .checks label {display:flex;padding:4px 8px}
+@media(max-width:380px) {
+  .tabs.calendar-tabs {gap:4px}
+  .tabs.calendar-tabs button {padding-inline:6px;font-size:14px}
+}
 .tabs button.selected {
   background:var(--tint);
   color:var(--accent);

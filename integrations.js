@@ -13,9 +13,10 @@ export function integrations(ui){
     const label=()=>syncing?'同期中…':status||(binding?(pending?'端末に保存・同期待ち':'接続済み'):'ローカル保存');
     const selected=()=>ui.state().settings?.calendars;
     const active=()=>calendar.calendars.filter(c=>selected()?selected().includes(c.id):c.primary);
-    function calendarTools(){
+    const calendarSync=()=>linked?btn('手動同期','cloud:calendar','subbtn'):'';
+    function calendarTools(compact=false){
         if(!linked) return '';
-        return `<section class="card connection"><div class="panelhead"><h2>Google カレンダー</h2>${btn('手動同期','cloud:calendar','subbtn')}</div>
+        return `<section class="card connection${compact?' calendar-options':''}"><div class="panelhead"><h2>Google カレンダー</h2>${compact?'':calendarSync()}</div>
             <p role="status">${esc(googleStatus||'同期済み')} · 最終同期 ${time(calendar.at)}</p>
             <div class="checks">${calendar.calendars.map(c=>`<label><input type="checkbox" data-calendar="${esc(c.id)}" ${active().includes(c)?'checked':''}>${esc(c.name)}${c.writable?'':'（閲覧のみ）'}</label>`).join('')}</div></section>`;
     }
@@ -206,7 +207,7 @@ export function integrations(ui){
         await ui.preference('calendars',[...ids]);
         await refresh(true);
     }
-    return {settings,calendarTools,eventFields,restore,login,issue,action,changed,write,visibility,
+    return {settings,calendarTools,calendarSync,eventFields,restore,login,issue,action,changed,write,visibility,
         get events(){return calendar.events.filter(e=>active().some(c=>c.id===e.google.calendar));},
         get label(){return label();},
         get error(){return conflict||status.startsWith('同期保留')||googleStatus.startsWith('同期保留');},

@@ -8,7 +8,7 @@ const $ = s => document.querySelector(s), main = $('#main'), dialog = $('#dialog
 let recovery=takeRecovery(location,globalThis.history);
 const names = { home: 'ホーム', inbox: 'インボックス', task: 'タスク', event: 'カレンダー', shop: '買い物', category: 'カテゴリ', settings: '設定' };
 const sub = { inbox: '思いついたことを、ここから整理。', task: 'やることと期限をまとめて確認。', event: '予定とタスクの期限を確認。', shop: '買うものと予算をひとまとめに。', category: 'カテゴリごとに関連する情報を確認。', settings: '表示とローカルデータの管理。' };
-let state, route = 'home', selected = '', filter = '', query = '', catFilter = '', prioFilter = '', sort = '期限順', mode = '月', focus = today(), captured = '', edit = null, openBase = '', conversion = '', saving = false, timer, theme = 'dark';
+let state, route = 'home', selected = '', filter = '', query = '', catFilter = '', prioFilter = '', sort = '期限順', mode = '週', focus = today(), captured = '', edit = null, openBase = '', conversion = '', saving = false, timer, theme = 'dark';
 try {
     theme = localStorage.getItem(storagePrefix+'theme') || 'dark';
 }
@@ -169,7 +169,7 @@ function calendar() {
             cells += `<button class="cell ${d === today() ? 'istoday' : ''} ${d === focus ? 'focused' : ''} ${mode === '月' && d.slice(0, 7) !== focus.slice(0, 7) ? 'muted' : ''}" data-act="focus:${d}"><b>${Number(d.slice(8))}</b>${rs.slice(0, 2).map(r => `<span style="--c:${cat(r.cat)?.color || 'var(--accent)'}">${r.type === 'task' ? '□ ' : '● '}${esc(r.title)}</span>`).join('')}${rs.length > 2 ? `<small>+${rs.length - 2}</small>` : ''}</button>`;
         }
     }
-    return heading('カレンダー', sub.event, btn('予定を追加', 'new:event', 'primary', 'plus')) + cloud.calendarTools() + `<div class="tabs">${['月', '週', '日'].map(m => btn(m + '表示', 'mode:' + m, mode === m ? 'selected' : '')).join('')}</div><section class="card"><div class="panelhead"><h2>${when(focus, { year: 'numeric', month: 'long', ...(mode === '日' ? { day: 'numeric' } : {}) })}</h2><div class="actions">${ib('前へ', 'move:-1', 'prev')}${btn('今日', 'calnow', 'subbtn')}${ib('次へ', 'move:1', 'next')}</div></div>${cells ? `<div class="cal">${'月火水木金土日'.split('').map(w => `<small>${w}</small>`).join('')}${cells}</div>` : ''}</section>` + panel(short(focus) + ' の一覧', 'event', rows(at(focus), '予定・タスクの期限はありません'));
+    return heading('カレンダー', sub.event, btn('予定を追加', 'new:event', 'primary', 'plus')) + `<div class="tabs calendar-tabs">${['月', '週', '日'].map(m => btn(m + '表示', 'mode:' + m, mode === m ? 'selected' : '')).join('')}${cloud.calendarSync()}</div><section class="card"><div class="panelhead"><h2>${when(focus, { year: 'numeric', month: 'long', ...(mode === '日' ? { day: 'numeric' } : {}) })}</h2><div class="actions">${ib('前へ', 'move:-1', 'prev')}${btn('今日', 'calnow', 'subbtn')}${ib('次へ', 'move:1', 'next')}</div></div>${cells ? `<div class="cal">${'月火水木金土日'.split('').map(w => `<small>${w}</small>`).join('')}${cells}</div>` : ''}</section>` + panel(short(focus) + ' の一覧', 'event', rows(at(focus), '予定・タスクの期限はありません')) + cloud.calendarTools(true);
 }
 function categories() {
     const c = cat(selected);
@@ -205,6 +205,9 @@ function locationRead() {
     if (route === 'event' && /^\d{4}-\d{2}-\d{2}$/.test(selected) && Number.isFinite(+dayOf(selected))) {
         focus = selected;
         mode = '日';
+    } else if (route === 'event') {
+        focus = today();
+        mode = '週';
     }
     query = '';
     catFilter = '';
