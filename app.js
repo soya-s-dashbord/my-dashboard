@@ -79,12 +79,10 @@ function tag(id) {
     let c = cat(id);
     return c ? `<span class="tag"><i style="background:${c.color}"></i>${esc(c.name)}</span>` : '';
 }
-function rowDetail(r) {
+function rowDetail(r, late) {
     switch (r.type) {
         case 'task':
-            if (r.done)
-                return '完了 ' + tokyoTime(r.done);
-            return r.due ? '期限 ' + r.due.replace('T', ' ') : '期限なし';
+            return r.due ? (late ? '期限切れ ' : '期限 ') + r.due.replace('T', ' ') : '期限なし';
         case 'event': {
             const sameDay = r.start.slice(0, 10) === r.end.slice(0, 10);
             const end = sameDay ? r.end.slice(11) : r.end.replace('T', ' ');
@@ -99,13 +97,28 @@ function rowDetail(r) {
     }
 }
 function priorityBadge(priority) {
+    if (!priority || priority === '未設定') return '';
     return `<span class="priority" data-priority="${esc(priority)}" aria-label="優先度 ${esc(priority)}">${esc(priority)}</span>`;
 }
 function row(r) {
     const late=r.type==='task' && !r.done && bucket(r)==='期限切れ';
-    const d = (late?'期限切れ · ':r.google?'Google · ':'') + rowDetail(r);
-    const badge = r.type === 'task' ? priorityBadge(r.priority) : '';
-    return `<div class="row ${late?'overdue':''}">${['task', 'shop'].includes(r.type) ? `<button class="tick ${r.done || r.bought ? 'on' : ''}" data-act="toggle:${esc(r.id)}" aria-label="状態を切り替え">${r.done || r.bought ? icon('check', 14) : ''}</button>` : `<span class="rowicon" style="color:${cat(r.cat)?.color || 'var(--accent)'}">${icon(r.type)}</span>`}<button class="rowtext" data-act="edit:${esc(r.id)}"><span class="rowtitle"><strong>${esc(r.title)}</strong>${badge}</span><small>${esc(d || '期限なし')}${r.type === 'inbox' && r.organized ? ' · 整理済み' : ''}</small></button>${tag(r.cat)}${r.type === 'inbox' && !r.organized ? btn('整理', 'organize:' + r.id, 'subbtn') + ib('すぐにタスクに変換','fast:'+r.id,'task') : ''}</div>`;
+    const task = r.type === 'task';
+    const detail = (r.google ? 'Google · ' : '') + rowDetail(r, late);
+    const category = tag(r.cat);
+    const metadata = task
+        ? `<span class="task-meta"><small>${esc(detail)}</small>${priorityBadge(r.priority)}</span>`
+        : `<small>${esc(detail)}${r.type === 'inbox' && r.organized ? ' · 整理済み' : ''}</small>`;
+    const control = task || r.type === 'shop'
+        ? `<button class="tick ${r.done || r.bought ? 'on' : ''}" data-act="toggle:${esc(r.id)}" aria-label="状態を切り替え">${r.done || r.bought ? icon('check', 14) : ''}</button>`
+        : `<span class="rowicon" style="color:${cat(r.cat)?.color || 'var(--accent)'}">${icon(r.type)}</span>`;
+    const organize = r.type === 'inbox' && !r.organized
+        ? btn('整理', 'organize:' + r.id, 'subbtn') + ib('すぐにタスクに変換','fast:'+r.id,'task') : '';
+    return `<div class="row ${late?'overdue':''}">${control}
+        <button class="rowtext" data-act="edit:${esc(r.id)}">
+            <span class="rowtitle"><strong>${esc(r.title)}</strong>${task ? category : ''}</span>
+            ${metadata}
+            ${task && r.done ? `<small>完了 ${esc(tokyoTime(r.done))}</small>` : ''}
+        </button>${task ? '' : category}${organize}</div>`;
 }
 function rows(rs, msg = '該当する項目はありません') {
     return rs.length ? rs.map(row).join('') : empty(msg);

@@ -368,10 +368,25 @@ textarea {
 .rowtitle {
   display:flex;
   align-items:center;
+  justify-content:space-between;
+  width:100%;
   gap:8px;
   max-width:100%;
 }
 .rowtitle strong {min-width:0}
+.rowtitle .tag {flex-shrink:0;max-width:45%}
+.task-meta {
+  display:inline-flex;
+  align-items:center;
+  gap:6px;
+  white-space:nowrap;
+}
+.task-meta .priority {
+  min-width:24px;
+  padding:1px 6px;
+  border-radius:5px;
+  font-size:12px;
+}
 .priority {
   display:inline-flex;
   align-items:center;
@@ -388,7 +403,7 @@ textarea {
 .priority[data-priority="高"] {background-color:#51292C;color:#F2A0A0}
 .priority[data-priority="中"] {background-color:#4B4025;color:#E7C77E}
 .priority[data-priority="低"] {background-color:#273E30;color:#9BC8A5}
-.priority[data-priority="未設定"] {background-color:#34373C;color:#B8BCC2}
+.task-priority select[data-priority="未設定"] {background-color:var(--inner);color:var(--muted)}
 .task-priority select.priority {
   width:max-content;
   min-width:100px;
