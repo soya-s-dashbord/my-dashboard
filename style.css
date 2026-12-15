@@ -3,32 +3,38 @@
 }
 :root {
   color-scheme:dark;
-  --bg:#101218;
-  --surface:#191c24;
-  --inner:#14171f;
-  --side:#14161c;
-  --line:#303440;
-  --text:#f0f1f6;
-  --muted:#adb3c3;
-  --accent:#a4b3ff;
-  --blue:#8498f5;
-  --tint:#262d45;
-  --warm:#ebb29e;
-  font:16px/1.55 "Yu Gothic UI","Meiryo",system-ui,sans-serif;
+  --bg:#091810;
+  --side:#0D2117;
+  --surface:#10271C;
+  --inner:#0B1E15;
+  --line:#284737;
+  --text:#EDF4EF;
+  --muted:#A4BCAF;
+  --accent:#43B581;
+  --tint:#193E2C;
+  --ink:#061910;
+  --hover:#63CA98;
+  --warm:#FFB3A4;
+  --alert:#38251F;
+  --sidebar:222px;
+  font:16px/1.6 "Segoe UI","Yu Gothic UI","Meiryo",system-ui,sans-serif;
+  font-variant-numeric:tabular-nums;
 }
 :root[data-theme=light] {
   color-scheme:light;
-  --bg:#f3f5f9;
-  --surface:#fff;
-  --inner:#f7f8fc;
-  --side:#f9faff;
-  --line:#d9deea;
-  --text:#1e2638;
-  --muted:#535f75;
-  --accent:#415dab;
-  --blue:#97abff;
-  --tint:#e7ecfc;
-  --warm:#914b35;
+  --bg:#F1F6F3;
+  --side:#F8FBF9;
+  --surface:#FFFFFF;
+  --inner:#F5F9F6;
+  --line:#CDDED4;
+  --text:#112C1E;
+  --muted:#496455;
+  --accent:#116B46;
+  --tint:#DDEFE5;
+  --ink:#FFFFFF;
+  --hover:#0C5637;
+  --warm:#9F3829;
+  --alert:#FFF0EA;
 }
 body {
   margin:0;
@@ -66,26 +72,34 @@ i {
   display:inline-block;
 }
 #side {
-  width:218px;
+  width:var(--sidebar);
   position:fixed;
   inset:0 auto 0 0;
   background:var(--side);
   border-right:1px solid var(--line);
-  padding:26px 14px;
+  padding:29px 16px;
+  overflow-y:auto;
   display:flex;
   flex-direction:column;
-  gap:5px;
+  gap:6px;
 }
+#side .nav[data-act="nav:category"] {margin-top:15px;position:relative}
+#side .nav[data-act="nav:category"]::before {content:"";position:absolute;inset:-11px 12px auto;border-top:1px solid var(--line)}
 .brand {
   display:flex;
   align-items:center;
-  gap:10px;
-  font:650 20px/1.2 system-ui;
-  letter-spacing:-.7px;
-  margin:1px 7px 39px;
+  gap:11px;
+  flex-direction:column;
+  font:600 19px/1.3 system-ui;
+  letter-spacing:-.45px;
+  margin:0 6px 23px;
+  white-space:nowrap;
 }
 .brand img {
-  width:32px;
+  width:52px;
+  height:52px;
+  border-radius:13px;
+  object-fit:contain;
 }
 .navlabel,.eyebrow {
   font-size:12px;
@@ -97,14 +111,14 @@ i {
   padding:0 13px 8px;
 }
 .nav {
-  min-height:44px;
+  min-height:46px;
   justify-content:flex-start;
   text-align:left;
   gap:13px;
   padding:8px 14px;
-  color:var(--muted);
-  font-weight:550;
-  font-size:15px;
+  color:var(--text);
+  font-weight:500;
+  font-size:16px;
 }
 .nav small {
   margin-left:auto;
@@ -132,20 +146,20 @@ i {
   gap:9px;
 }
 .local i {
-  background:#87c7a7;
+  background:var(--accent);
   border-radius:50%;
   width:7px;
   height:7px;
 }
 .shell {
-  margin-left:218px;
+  margin-left:var(--sidebar);
 }
 #top {
-  height:60px;
+  height:66px;
   display:flex;
   align-items:center;
   justify-content:space-between;
-  padding:0 clamp(20px,4vw,64px);
+  padding:0 clamp(20px,3.2vw,50px);
   border-bottom:1px solid var(--line);
   background:var(--side);
 }
@@ -155,7 +169,7 @@ i {
   gap:10px;
 }
 .crumb,.datechip {
-  font-size:13px;
+  font-size:14px;
 }
 .crumb span,.crumb svg,.datechip,.crumb b {
   color:var(--muted);
@@ -176,7 +190,7 @@ i {
 main {
   max-width:1400px;
   margin:auto;
-  padding:30px clamp(20px,4vw,64px) 50px;
+  padding:28px clamp(20px,3.2vw,50px) 50px;
 }
 .heading,.panelhead,.capturefoot,.formfoot,.categorycard {
   justify-content:space-between;
@@ -192,11 +206,11 @@ h1,h2,h3,p {
 }
 h1 {
   font-size:clamp(24px,2.25vw,33px);
-  letter-spacing:-.045em;
+  letter-spacing:-.025em;
   line-height:1.4;
 }
 h2 {
-  font-size:17px;
+  font-size:18px;
   letter-spacing:.01em;
 }
 p,.capturefoot span,small {
@@ -228,18 +242,20 @@ p {
   align-items:center;
   gap:24px;
   padding:12px 18px;
-  background:linear-gradient(105deg,var(--tint),var(--surface) 68%);
+  background:var(--surface);
   margin-bottom:18px;
 }
 .weekintro {
-  min-width:110px;
+  min-width:124px;
+  border-right:1px solid var(--line);
+  padding-right:16px;
 }
 .weekintro span {
   font-size:13px;
   color:var(--accent);
 }
 .weekintro strong {
-  font:550 15px/2 system-ui;
+  font:600 15px/2 system-ui;
 }
 .week {
   display:grid;
@@ -254,10 +270,10 @@ p {
   line-height:1.4;
 }
 .weekday small {
-  font-size:11px;
+  font-size:13px;
 }
 .weekday strong {
-  font:600 18px system-ui;
+  font:600 19px system-ui;
 }
 .weekday i {
   height:4px;
@@ -269,36 +285,38 @@ p {
   background:var(--accent);
 }
 .weekday.current {
-  background:var(--blue);
-  color:#141b35;
+  background:var(--tint);
+  box-shadow:inset 0 0 0 1px var(--accent);
+  color:var(--text);
 }
 .current small {
-  color:#1d284c;
+  color:var(--text);
 }
 .current .marked {
-  background:#1d284c;
+  background:var(--accent);
 }
 .card,.capture {
-  padding:19px 21px;
+  padding:20px 22px;
   min-width:0;
 }
 .capture {
   margin-bottom:18px;
-  border-color:color-mix(in srgb,var(--blue) 40%,var(--line));
-  background:linear-gradient(115deg,var(--surface) 55%,var(--tint));
 }
 .panelhead {
   margin-bottom:14px;
 }
+.card>.panelhead:has(.panelicon) {
+  padding-bottom:13px;
+  border-bottom:1px solid var(--line);
+}
+.card>.panelhead+.row,.counts+.row {border-top:0}
 .panelicon {
   display:inline-flex;
   align-items:center;
   justify-content:center;
-  width:31px;
-  height:31px;
-  border-radius:8px;
-  background:var(--tint);
-  color:var(--accent);
+  width:23px;
+  height:23px;
+  color:var(--text);
 }
 input,select,textarea {
   background:var(--inner);
@@ -344,18 +362,18 @@ textarea {
   font-size:12px;
 }
 .primary {
-  background:var(--blue);
-  color:#11182d;
+  background:var(--accent);
+  color:var(--ink);
   font-weight:700;
   min-height:40px;
   padding:7px 17px;
 }
 .primary:hover {
-  background:#afbcff;
+  background:var(--hover);
 }
 .link {
   color:var(--muted);
-  font-size:12px;
+  font-size:14px;
   flex-direction:row-reverse;
   gap:5px;
   padding:6px;
@@ -367,11 +385,13 @@ textarea {
   border:1px solid var(--line);
   background:var(--inner);
   padding:5px 10px;
-  font-size:13px;
+  font-size:14px;
   color:var(--muted);
 }
 .late {
   color:var(--warm);
+  background:var(--alert);
+  border-color:color-mix(in srgb,var(--warm) 32%,var(--alert));
 }
 .pill,.late {
   border-radius:20px;
@@ -400,9 +420,11 @@ textarea {
   padding:12px 0 0;
   justify-content:flex-start;
   color:var(--accent);
-  font-size:13px;
+  font-size:14px;
+  font-weight:600;
 }
 .counts {
+  margin-bottom:10px;
   gap:6px;
   flex-wrap:wrap;
 }
@@ -539,7 +561,7 @@ main>.card+.card,main>.subbtn+.card {
   color:var(--text);
 }
 .cell span {
-  font-size:11px;
+  font-size:13px;
   overflow:hidden;
   white-space:nowrap;
   text-overflow:ellipsis;
@@ -565,7 +587,7 @@ dialog {
   max-height:90dvh;
 }
 dialog::backdrop {
-  background:#080a11b9;
+  background:rgba(2,12,7,.76);
 }
 dialog form,dialog form>label,.formgrid label {
   display:grid;
@@ -650,20 +672,17 @@ a {
   display:none;
 }
 @media(max-width:1000px) {
-  #side {
-    width:184px;
-  }
-  .shell {
-    margin-left:184px;
-  }
+  :root { --sidebar:196px; }
+  #side {padding-inline:10px}
   .brand {
-    font-size:18px;
+    margin-inline:0;
+    font-size:17px;
   }
   .card,.capture {
     padding:16px;
   }
   .weekintro {
-    min-width:94px;
+    min-width:112px;
   }
   .grid {
     gap:12px;
@@ -751,9 +770,9 @@ a {
     align-items:center;
     justify-content:center;
     flex-direction:column;
-    gap:1px;
-    padding:4px 0;
-    font-size:11px;
+    gap:3px;
+    padding:6px 0;
+    font-size:12px;
   }
   #bottom small {
     display:none;
@@ -762,11 +781,11 @@ a {
     gap:1px;
   }
   .cell {
-    min-height:56px;
+    min-height:60px;
     padding:3px;
   }
   .cell span {
-    font-size:10px;
+    font-size:12px;
   }
   .cell b {
     font-size:14px;
@@ -815,7 +834,7 @@ a {
 .connection form {max-width:580px;margin-top:14px}
 .connection input {width:100%}
 .checks label {display:flex;align-items:center;gap:8px;padding:6px 10px;border-radius:8px;background:var(--inner)}
-.checks input {width:18px;height:18px;flex:none;accent-color:var(--blue)}
+.checks input {width:18px;height:18px;flex:none;accent-color:var(--accent)}
 .connection .actions, .checks {margin-bottom:8px}
 dialog h3 {margin:18px 0 8px;font-size:16px}
 dialog>textarea {width:100%;overflow-wrap:anywhere}
@@ -824,4 +843,125 @@ dialog>textarea {width:100%;overflow-wrap:anywhere}
   .glance {float:none;margin:0 0 12px}
   .glance button {font-size:13px;gap:5px;padding:6px 8px}
   .checks label, .connection button, .glance button {min-height:44px}
+}
+
+/* Consistent controls and selection across the workspace. */
+body {accent-color:var(--accent)}
+button,summary,input,textarea,select {touch-action:manipulation}
+button {transition:background-color .14s,border-color .14s,color .14s}
+button:disabled {cursor:default}
+#side .nav.active {
+  background:var(--tint);
+  color:var(--text);
+  font-weight:650;
+}
+.rowicon,.glance .pill svg,.panelhead .pill svg {color:var(--accent)}
+.nav svg {width:20px;height:20px}
+.nav small {font-size:13px;min-width:24px;text-align:center;border-radius:6px}
+.nav.active small {background:var(--side);color:var(--accent)}
+.local {justify-content:flex-start;min-height:36px}
+.local i {flex:none}
+#side .nav:hover:not(.active),.icon:hover,.link:hover,.subbtn:hover,.catlink:hover {color:var(--text)}
+.weekday {border-radius:10px}
+.weekday.current {max-width:88px;width:100%;justify-self:center}
+.weekday:not(.current):hover,.cell.focused {background:var(--tint)}
+.panelhead h2 {line-height:1.45}
+.panelicon {flex:none}
+.panelicon svg {width:22px;height:22px}
+.panelhead .link {margin-right:-4px}
+.glance .pill {background:var(--surface);color:var(--text)}
+.glance button {padding-inline:14px}
+.glance button:hover,.counts button:hover,.pill:hover,.tabs button:hover {border-color:var(--accent)}
+.late:hover {border-color:var(--warm);color:var(--warm)}
+.grid .card .empty {margin-block:auto}
+.addline:hover {background:none;color:var(--text)}
+.addline svg {width:17px;height:17px}
+#quicktext {min-height:76px;padding:14px 16px}
+.capturefoot {padding:0 12px 12px 16px}
+.capturefoot .primary {min-width:96px}
+.catlink {background:var(--surface);padding:7px 11px}
+.catlink svg {color:var(--muted);opacity:1}
+.rowtext small,.tag {font-size:13px}
+.card .catlink {max-width:100%;overflow-wrap:anywhere}
+.connection input[type=checkbox] {accent-color:var(--accent)}
+.tabs button,.subbtn {min-height:38px;padding-inline:14px}
+.tabs button.selected {font-weight:600}
+input,textarea,select,.search,#quick {border-color:color-mix(in srgb,var(--line) 78%,var(--muted))}
+input:focus,select:focus,textarea:focus,.search:focus-within {border-color:var(--accent)}
+.search input {color:var(--text)}
+.connection label.check {display:flex;align-items:center}
+.connection .check input {width:18px;height:18px;flex:none}
+.connection details {padding:14px 16px;background:var(--inner)}
+form.connection {gap:14px}
+form.connection input {background:var(--surface)}
+dialog {padding:24px;box-shadow:0 16px 60px #0004}
+dialog .panelhead {padding-bottom:14px;border-bottom:1px solid var(--line)}
+dialog label {font-size:15px}
+.choices .nav {border:1px solid var(--line)}
+dialog input,dialog select,dialog textarea,.formgrid>*,.choices>* {min-width:0}
+dialog :is(.primary,.subbtn) {min-height:42px}
+.cell.istoday b {font-weight:750}
+.cell.muted {opacity:1;color:var(--muted);background:transparent}
+@media (max-width:1100px) {
+  main,#top {padding-inline:24px}
+  .grid .panelhead {gap:6px}
+  .grid .link {font-size:13px}
+  .grid .panelhead h2 {font-size:16px;gap:7px}
+  #side .nav {font-size:15px}
+}
+@media (max-width:960px) {
+  .homehead {display:flex;flex-direction:column}
+  .glance {order:1;gap:6px}
+  .glance button {padding:6px 10px}
+  .grid .card .counts {gap:4px}
+  .grid .counts button {font-size:13px;padding-inline:8px}
+}
+@media (min-width:761px) and (max-width:890px) {
+  .grid {grid-template-columns:1fr}
+}
+@media(max-width:760px) {
+  #top {padding-inline:16px;height:56px}
+  main {padding:20px 14px calc(92px + env(safe-area-inset-bottom))}
+  h2,.grid .panelhead h2 {font-size:17px}
+  .nav svg {width:21px;height:21px}
+  .panelicon {height:21px;width:21px}
+  .panelicon svg {width:18px;height:18px}
+  .glance {display:grid;grid-template-columns:1fr 1fr 1.2fr}
+  .glance button {padding:4px;min-width:0;overflow-wrap:anywhere}
+  .weekday {padding:5px 0 0}
+  .weekday strong {font-size:17px}
+  .weekday small {font-size:12px}
+  .week {gap:2px}
+  .capturefoot {padding:0 9px 9px 12px}
+  .capturefoot .primary {min-width:78px;padding-inline:12px}
+  .panelhead {flex-wrap:wrap}
+  .heading {flex-wrap:wrap;gap:4px 12px}
+  .heading>div {flex:1 1 130px}
+  .heading p {font-size:14px}
+  .heading h1 {font-size:24px}
+  .tools select {font-size:16px}
+  .tabs button,.subbtn,.primary {min-height:44px}
+  .tabs button,.subbtn {padding-inline:11px}
+  .actions {gap:5px}
+  .cal {margin-inline:-7px}
+  .cal>small {padding:6px 0}
+  .cell {border-radius:5px}
+  .cell span {font-size:11px}
+  .connection details,dialog {padding:14px}
+  #bottom .nav {min-width:0}
+  #bottom .nav span {white-space:nowrap}
+  #toast {bottom:calc(80px + env(safe-area-inset-bottom))}
+}
+@media(max-width:370px) {
+  #bottom .nav {font-size:11px}
+  main {padding-inline:10px}
+  .card,.capture {padding:12px}
+  .glance button {font-size:12px;gap:3px}
+  .glance svg {width:15px}
+  .panelhead h2 {font-size:16px;gap:6px}
+  .capturefoot span {font-size:12px}
+  .capturefoot .primary {min-width:66px;padding-inline:9px}
+}
+@media(prefers-reduced-motion:reduce) {
+  button {transition:none}
 }
