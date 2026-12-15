@@ -1,5 +1,5 @@
 const prefix = 'my-dashboard:' + self.registration.scope + ':'
-const cacheName = prefix + 'edc865d1e2ac1393'
+const cacheName = prefix + 'e1e9e34bd7955c6d'
 const assets = ["index.html", "model.js", "supabase/functions/_shared/model.js", "cloud.js", "integrations.js", "session.js", "storage.js", "view.js", "app.js", "style.css", "icon.svg", "icon-192.png", "icon-512.png", "icon-maskable-512.png", "favicon.png", "apple-touch-icon.png", "manifest.webmanifest"]
 self.addEventListener('install', event => {
   if (self.skipWaiting) event.waitUntil(self.skipWaiting())

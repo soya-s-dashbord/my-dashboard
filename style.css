@@ -3,17 +3,22 @@
 }
 :root {
   color-scheme:dark;
-  --bg:#091810;
-  --side:#0D2117;
-  --surface:#10271C;
-  --inner:#0B1E15;
-  --line:#284737;
-  --text:#EDF4EF;
-  --muted:#A4BCAF;
-  --accent:#43B581;
-  --tint:#193E2C;
-  --ink:#061910;
-  --hover:#63CA98;
+  --bg:#1B1D21;
+  --side:#1C260E;
+  --nav-active:#364B18;
+  --nav-hover:#293815;
+  --top:var(--bg);
+  --field-line:var(--line);
+  --backdrop:rgba(10,11,13,.76);
+  --surface:#24272B;
+  --inner:#1D2024;
+  --line:#393C40;
+  --text:#F0F0F0;
+  --muted:#B8BCC2;
+  --accent:#DEE1E6;
+  --tint:#32363B;
+  --ink:#181A1E;
+  --hover:#F0F0F0;
   --warm:#FFB3A4;
   --alert:#38251F;
   --sidebar:222px;
@@ -24,6 +29,11 @@
   color-scheme:light;
   --bg:#F1F6F3;
   --side:#F8FBF9;
+  --nav-active:var(--tint);
+  --nav-hover:var(--tint);
+  --top:var(--side);
+  --field-line:color-mix(in srgb,var(--line) 78%,var(--muted));
+  --backdrop:rgba(2,12,7,.76);
   --surface:#FFFFFF;
   --inner:#F5F9F6;
   --line:#CDDED4;
@@ -161,7 +171,7 @@ i {
   justify-content:space-between;
   padding:0 clamp(20px,3.2vw,50px);
   border-bottom:1px solid var(--line);
-  background:var(--side);
+  background:var(--top);
 }
 .crumb,.topright,.datechip,.actions,.panelhead,.panelhead h2,.capturefoot,.counts,.formfoot,.tag,.weekintro span,.eyebrow,.tools,.search,.categorycard small {
   display:flex;
@@ -587,7 +597,7 @@ dialog {
   max-height:90dvh;
 }
 dialog::backdrop {
-  background:rgba(2,12,7,.76);
+  background:var(--backdrop);
 }
 dialog form,dialog form>label,.formgrid label {
   display:grid;
@@ -850,15 +860,20 @@ body {accent-color:var(--accent)}
 button,summary,input,textarea,select {touch-action:manipulation}
 button {transition:background-color .14s,border-color .14s,color .14s}
 button:disabled {cursor:default}
+#side .nav:hover:not(.active),#bottom .nav:hover:not(.active),.local:hover {
+  background:var(--nav-hover);
+}
+#side .nav.active,#bottom .nav.active {
+  background:var(--nav-active);
+}
 #side .nav.active {
-  background:var(--tint);
   color:var(--text);
   font-weight:650;
 }
 .rowicon,.glance .pill svg,.panelhead .pill svg {color:var(--accent)}
 .nav svg {width:20px;height:20px}
 .nav small {font-size:13px;min-width:24px;text-align:center;border-radius:6px}
-.nav.active small {background:var(--side);color:var(--accent)}
+#side .nav.active small,#bottom .nav.active small {background:var(--side);color:var(--accent)}
 .local {justify-content:flex-start;min-height:36px}
 .local i {flex:none}
 #side .nav:hover:not(.active),.icon:hover,.link:hover,.subbtn:hover,.catlink:hover {color:var(--text)}
@@ -875,6 +890,7 @@ button:disabled {cursor:default}
 .late:hover {border-color:var(--warm);color:var(--warm)}
 .grid .card .empty {margin-block:auto}
 .addline:hover {background:none;color:var(--text)}
+:root[data-theme=dark] .addline:hover {text-decoration:underline;text-underline-offset:3px}
 .addline svg {width:17px;height:17px}
 #quicktext {min-height:76px;padding:14px 16px}
 .capturefoot {padding:0 12px 12px 16px}
@@ -886,7 +902,7 @@ button:disabled {cursor:default}
 .connection input[type=checkbox] {accent-color:var(--accent)}
 .tabs button,.subbtn {min-height:38px;padding-inline:14px}
 .tabs button.selected {font-weight:600}
-input,textarea,select,.search,#quick {border-color:color-mix(in srgb,var(--line) 78%,var(--muted))}
+input,textarea,select,.search,#quick {border-color:var(--field-line)}
 input:focus,select:focus,textarea:focus,.search:focus-within {border-color:var(--accent)}
 .search input {color:var(--text)}
 .connection label.check {display:flex;align-items:center}
