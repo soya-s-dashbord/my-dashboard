@@ -1,14 +1,14 @@
-import { groups, priorities, cycles, uid, now, japan, today, dayOf, shift, month, bucket, occurs, toggleTask, validate, record, stamp, putItem, removeCategory } from './model.js';
+import { groups, priorities, cycles, now, japan, today, dayOf, shift, month, bucket, occurs, toggleTask, validate, record, stamp, putItem, removeCategory } from './model.js';
 import { vault } from './session.js';
 import { integrations } from './integrations.js';
 import {takeRecovery, requestReset, resetOwner} from './cloud.js';
 import { transact, listen, storagePrefix } from './storage.js';
-import { esc, icon, btn, ib, opt, markdown } from './view.js';
+import { esc, icon, btn, ib, opt } from './view.js';
 const $ = s => document.querySelector(s), main = $('#main'), dialog = $('#dialog');
 let recovery=takeRecovery(location,globalThis.history);
-const names = { home: 'ホーム', inbox: 'インボックス', task: 'タスク', event: 'カレンダー', memo: 'メモ', shop: '買い物', category: 'カテゴリ', settings: '設定' };
-const sub = { inbox: '思いついたことを、ここから整理。', task: 'やることと期限をまとめて確認。', event: '予定とタスクの期限を確認。', memo: '考えたこと、残しておきたいこと。', shop: '買うものと予算をひとまとめに。', category: 'カテゴリごとに関連する情報を確認。', settings: '表示とローカルデータの管理。' };
-let state, route = 'home', selected = '', filter = '', query = '', catFilter = '', prioFilter = '', sort = '期限順', mode = '月', focus = today(), captured = '', edit = null, openBase = '', conversion = '', autoChain = Promise.resolve(), saving = false, timer, theme = 'dark';
+const names = { home: 'ホーム', inbox: 'インボックス', task: 'タスク', event: 'カレンダー', shop: '買い物', category: 'カテゴリ', settings: '設定' };
+const sub = { inbox: '思いついたことを、ここから整理。', task: 'やることと期限をまとめて確認。', event: '予定とタスクの期限を確認。', shop: '買うものと予算をひとまとめに。', category: 'カテゴリごとに関連する情報を確認。', settings: '表示とローカルデータの管理。' };
+let state, route = 'home', selected = '', filter = '', query = '', catFilter = '', prioFilter = '', sort = '期限順', mode = '月', focus = today(), captured = '', edit = null, openBase = '', conversion = '', saving = false, timer, theme = 'dark';
 try {
     theme = localStorage.getItem(storagePrefix+'theme') || 'dark';
 }
@@ -64,7 +64,7 @@ function nav(key) {
 function frame() {
     theme=state.settings?.theme||theme;
     document.documentElement.dataset.theme = theme;
-    $('#side').innerHTML = `<div class="brand"><img src="./icon.svg" alt="">My Dashboard</div><div class="navlabel">ワークスペース</div>${Object.keys(names).slice(0, 7).map(nav).join('')}<div class="sidefoot">${nav('settings')}<button class="local" data-act="nav:settings"><i></i>${esc(cloud.label)}</button></div>`;
+    $('#side').innerHTML = `<div class="brand"><img src="./icon.svg" alt="">My Dashboard</div><div class="navlabel">ワークスペース</div>${Object.keys(names).filter(key=>key!=='settings').map(nav).join('')}<div class="sidefoot">${nav('settings')}<button class="local" data-act="nav:settings"><i></i>${esc(cloud.label)}</button></div>`;
     $('#top').innerHTML = `<div class="crumb">${icon('home', 15)} <span>マイワークスペース</span> <b>/</b> ${names[route]}</div><div class="topright"><span class="datechip">${icon('event', 15)} ${esc(short(today()))}</span>${ib('テーマ切り替え', 'theme', theme === 'dark' ? 'sun' : 'moon')}</div>`;
     $('#bottom').innerHTML = ['home', 'inbox', 'task', 'event'].map(nav).join('') + btn('その他', 'menu', 'nav', 'menu');
 }
@@ -90,8 +90,6 @@ function rowDetail(r) {
             const end = sameDay ? r.end.slice(11) : r.end.replace('T', ' ');
             return (r.allDay ? '終日 · ' : '') + r.start.replace('T', ' ') + (end ? ' ～ ' + end : '');
         }
-        case 'memo':
-            return '更新 ' + tokyoTime(r.updated) + (r.tags ? ' · ' + r.tags : '');
         case 'shop':
             if (r.bought && r.actual !== '')
                 return '購入価格 ' + yen(r.actual);
@@ -100,11 +98,14 @@ function rowDetail(r) {
             return tokyoTime(r.created);
     }
 }
+function priorityBadge(priority) {
+    return `<span class="priority" data-priority="${esc(priority)}" aria-label="優先度 ${esc(priority)}">${esc(priority)}</span>`;
+}
 function row(r) {
     const late=r.type==='task' && !r.done && bucket(r)==='期限切れ';
     const d = (late?'期限切れ · ':r.google?'Google · ':'') + rowDetail(r);
-    const sym = r.type === 'memo' && r.pin ? 'pin' : r.type;
-    return `<div class="row ${late?'overdue':''}">${['task', 'shop'].includes(r.type) ? `<button class="tick ${r.done || r.bought ? 'on' : ''}" data-act="toggle:${esc(r.id)}" aria-label="状態を切り替え">${r.done || r.bought ? icon('check', 14) : ''}</button>` : `<span class="rowicon" style="color:${cat(r.cat)?.color || 'var(--accent)'}">${icon(sym)}</span>`}<button class="rowtext" data-act="edit:${esc(r.id)}"><strong>${esc(r.title)}</strong><small>${esc(d || '期限なし')}${r.type === 'task' && r.priority !== '未設定' ? ' · 優先度 ' + r.priority : ''}${r.type === 'inbox' && r.organized ? ' · 整理済み' : ''}</small></button>${tag(r.cat)}${r.type === 'inbox' && !r.organized ? btn('整理', 'organize:' + r.id, 'subbtn') + ib('すぐにタスクに変換','fast:'+r.id,'task') : ''}</div>`;
+    const badge = r.type === 'task' ? priorityBadge(r.priority) : '';
+    return `<div class="row ${late?'overdue':''}">${['task', 'shop'].includes(r.type) ? `<button class="tick ${r.done || r.bought ? 'on' : ''}" data-act="toggle:${esc(r.id)}" aria-label="状態を切り替え">${r.done || r.bought ? icon('check', 14) : ''}</button>` : `<span class="rowicon" style="color:${cat(r.cat)?.color || 'var(--accent)'}">${icon(r.type)}</span>`}<button class="rowtext" data-act="edit:${esc(r.id)}"><span class="rowtitle"><strong>${esc(r.title)}</strong>${badge}</span><small>${esc(d || '期限なし')}${r.type === 'inbox' && r.organized ? ' · 整理済み' : ''}</small></button>${tag(r.cat)}${r.type === 'inbox' && !r.organized ? btn('整理', 'organize:' + r.id, 'subbtn') + ib('すぐにタスクに変換','fast:'+r.id,'task') : ''}</div>`;
 }
 function rows(rs, msg = '該当する項目はありません') {
     return rs.length ? rs.map(row).join('') : empty(msg);
@@ -121,12 +122,17 @@ function home() {
     }).join('');
     const categoryList = state.categories.map(c => `<button class="catlink" data-act="cat:${esc(c.id)}"><i style="background:${c.color}"></i>${esc(c.name)}${icon('next', 13)}</button>`).join('');
     return `<div class="homehead"><div class="glance">${btn('予定 '+agenda.length+' 件','day:'+d,'pill','event')}${btn('今日 '+active.filter(t=>bucket(t)==='今日').length+' 件','tasks:今日','pill','task')}${btn('期限切れ '+overdueCount+' 件','tasks:期限切れ',overdueStyle)}</div><div class="eyebrow"><i></i> ${when(d, { year: 'numeric', month: 'long' })}</div><h1>今日のダッシュボード</h1><p>${when(d, { month: 'long', day: 'numeric', weekday: 'long' })}の予定とタスク</p></div><div class="overview"><div class="weekintro"><span>${icon('event', 16)} 今週</span><strong>${weekStart.slice(5).replace('-', '/')} – ${shift(weekStart, 6).slice(5).replace('-', '/')}</strong></div><div class="week">${week}</div></div>
-<section class="capture"><div class="panelhead"><h2><span class="panelicon">${icon('pen')}</span>クイックメモ</h2>${btn('未整理 ' + unread + ' 件', 'nav:inbox', 'pill', 'inbox')}</div><form id="quick"><textarea id="quicktext" aria-label="クイックメモ" placeholder="思いついたことを書き留める…" required>${esc(captured)}</textarea><div class="capturefoot"><span>${icon('inbox', 15)} インボックスに保存</span><button class="primary">${icon('send', 16)} 保存</button></div></form></section>
+<form id="quick" class="quick-entry">
+    <label for="quicktext">${icon('inbox',18)} クイック入力</label>
+    <textarea id="quicktext" rows="1" placeholder="内容を入力…" required>${esc(captured)}</textarea>
+    <button class="primary">${icon('send',16)} 保存</button>
+    ${btn('未整理 ' + unread + ' 件', 'nav:inbox', 'pill', 'inbox')}
+</form>
 <div class="grid">${panel('今日の予定', 'event', rows(agenda, '今日の予定はありません') + btn('予定を追加', 'new:event', 'addline', 'plus'), 'day:' + d, '日別表示')}${panel('今日のタスク', 'task', `<div class="counts">${btn('期限切れ ' + overdueCount, 'tasks:期限切れ', overdueStyle)}${btn('今日 ' + active.filter(t => bucket(t) === '今日').length, 'tasks:今日', 'pill')}${btn('期限なし ' + active.filter(t => !t.due).length, 'tasks:期限なし', 'pill')}</div>` + rows(todo, '今日が期限のタスクはありません') + btn('タスクを追加', 'new:task', 'addline', 'plus'), 'nav:task')}${panel('直近の予定', 'clock', rows(later.slice(0, 4), '明日以降の予定はありません'), 'nav:event', 'カレンダー')}${panel('カテゴリ', 'category', `<div class="catgrid">${categoryList}</div>`, 'nav:category', '管理')}</div>`;
 }
 function list() {
     let rs = items(route);
-    const options = route === 'task' ? ['すべて', '今日', '近日中', '期限切れ', '期限なし', '以降', '完了履歴'] : route === 'shop' ? ['未購入', '購入履歴'] : route === 'inbox' ? ['未整理', '整理済み', 'すべて'] : ['すべて', 'ピン留め'];
+    const options = route === 'task' ? ['すべて', '今日', '近日中', '期限切れ', '期限なし', '以降', '完了履歴'] : route === 'shop' ? ['未購入', '購入履歴'] : ['未整理', '整理済み', 'すべて'];
     const f = options.includes(filter) ? filter : options[0];
     if (route === 'task')
         rs = rs.filter(t => f === '完了履歴' ? t.done : !t.done && (f === 'すべて' || bucket(t) === f));
@@ -134,10 +140,8 @@ function list() {
         rs = rs.filter(t => t.organized === (f === '整理済み'));
     if (route === 'shop')
         rs = rs.filter(t => t.bought === (f === '購入履歴'));
-    if (route === 'memo' && f === 'ピン留め')
-        rs = rs.filter(t => t.pin);
     rs = rs.filter(t => (!catFilter || t.cat === catFilter) && (!prioFilter || t.priority === prioFilter) && [t.title, t.body, t.tags, cat(t.cat)?.name].join(' ').toLowerCase().includes(query.toLowerCase()));
-    rs.sort((a, b) => Number(!!b.pin) - Number(!!a.pin) || (route === 'task' && sort === '期限順' ? (a.due || '9999').localeCompare(b.due || '9999') : route === 'task' && sort === '優先度順' ? ['高', '中', '低', '未設定'].indexOf(a.priority) - ['高', '中', '低', '未設定'].indexOf(b.priority) : 0) || b.updated.localeCompare(a.updated));
+    rs.sort((a, b) => (route === 'task' && sort === '期限順' ? (a.due || '9999').localeCompare(b.due || '9999') : route === 'task' && sort === '優先度順' ? ['高', '中', '低', '未設定'].indexOf(a.priority) - ['高', '中', '低', '未設定'].indexOf(b.priority) : 0) || b.updated.localeCompare(a.updated));
     return heading(names[route], sub[route], btn('追加', 'new:' + route, 'primary', 'plus')) + `<div class="tabs">${options.map(o => btn(o, 'filter:' + o, f === o ? 'selected' : '')).join('')}</div><section class="card"><div class="tools"><label class="search">${icon('search')}<input id="query" aria-label="検索" placeholder="キーワードで検索" value="${esc(query)}"></label><select id="catfilter" aria-label="カテゴリ絞り込み">${opt([['', '全カテゴリ'], ...state.categories.map(c => [c.id, c.name])], catFilter)}</select>${route === 'task' ? `<select id="priofilter" aria-label="優先度絞り込み">${opt([['', '全優先度'], ...priorities], prioFilter)}</select><select id="sort" aria-label="並べ替え">${opt(['期限順', '優先度順', '更新順'], sort)}</select>` : ''}</div>${route === 'shop' ? `<p>未購入の予定価格合計　<strong>${yen(items('shop').filter(x => !x.bought).reduce((a, x) => a + Number(x.price), 0))}</strong></p>` : ''}<div id="results">${rows(rs)}</div></section>`;
 }
 function calendar() {
@@ -156,15 +160,29 @@ function calendar() {
 }
 function categories() {
     const c = cat(selected);
-    return heading(c?.name || 'カテゴリ', sub.category, btn(c ? '編集' : 'カテゴリを追加', c ? 'editcat:' + c.id : 'newcat', 'primary', c ? 'pen' : 'plus')) + (c ? btn('カテゴリ一覧', 'nav:category', 'subbtn', 'prev') + ['task', 'event', 'memo', 'shop'].map(t => panel(groups[t], t, rows(items(t).filter(r => r.cat === c.id)))).join('') : `<div class="grid">${state.categories.map(c => `<button data-act="cat:${esc(c.id)}" class="categorycard">${tag(c.id)}<small>${state.items.filter(r => r.cat === c.id).length} 件 ${icon('next', 14)}</small></button>`).join('')}</div>`);
+    return heading(c?.name || 'カテゴリ', sub.category, btn(c ? '編集' : 'カテゴリを追加', c ? 'editcat:' + c.id : 'newcat', 'primary', c ? 'pen' : 'plus')) + (c ? btn('カテゴリ一覧', 'nav:category', 'subbtn', 'prev') + ['task', 'event', 'shop'].map(t => panel(groups[t], t, rows(items(t).filter(r => r.cat === c.id)))).join('') : `<div class="grid">${state.categories.map(c => `<button data-act="cat:${esc(c.id)}" class="categorycard">${tag(c.id)}<small>${state.items.filter(r => r.type !== 'memo' && r.cat === c.id).length} 件 ${icon('next', 14)}</small></button>`).join('')}</div>`);
+}
+function legacyDrafts() {
+    const drafts = [];
+    try {
+        for (const key of Object.keys(localStorage)) {
+            if (!key.startsWith(storagePrefix+'draft-')) continue;
+            const raw = localStorage.getItem(key);
+            try {
+                const value = JSON.parse(raw);
+                if (value?.type === 'memo') drafts.push(value);
+            } catch { drafts.push({raw}); }
+        }
+    } catch { /* Storage can be unavailable in private browsing. */ }
+    return drafts;
 }
 function settings() {
-    return heading('設定', sub.settings) + cloud.settings() + panel('表示', 'sun', btn(theme === 'dark' ? 'ライトテーマにする' : 'ダークテーマにする', 'theme', 'subbtn')) + panel('バックアップ', 'inbox', `<p>このブラウザの全項目とカテゴリを JSON ファイルに保存できます。復元時は現在の内容を置き換えます。</p><div class="actions">${btn('エクスポート', 'export', 'primary')}${btn('インポート', 'import', 'subbtn')}<input type="file" accept=".json,application/json" id="file" hidden></div>`);
+    return heading('設定', sub.settings) + cloud.settings() + panel('表示', 'sun', btn(theme === 'dark' ? 'ライトテーマにする' : 'ダークテーマにする', 'theme', 'subbtn')) + panel('バックアップ', 'inbox', `<p>このブラウザの全項目とカテゴリを JSON ファイルに保存できます。復元時は現在の内容を置き換えます。</p><div class="actions">${btn('エクスポート', 'export', 'primary')}${btn('インポート', 'import', 'subbtn')}<input type="file" accept=".json,application/json" id="file" hidden>${legacyDrafts().length ? btn('旧下書きを書き出す','export-drafts','subbtn') : ''}</div>`);
 }
 function render() {
     frame();
     const warning=cloud.error && route!=='settings'?btn('同期を保留中 · 設定を確認','nav:settings','late'):'';
-    main.innerHTML = warning + (route === 'home' ? home() + draftNotice() : route === 'event' ? calendar() : route === 'category' ? categories() : route === 'settings' ? settings() : list());
+    main.innerHTML = warning + (route === 'home' ? home() : route === 'event' ? calendar() : route === 'category' ? categories() : route === 'settings' ? settings() : list());
 }
 function locationRead() {
     const [r, id] = location.hash.slice(1).split('/').map(decodeURIComponent);
@@ -202,37 +220,31 @@ const area = (name, label, v, lines = 4) => `<label>${esc(label)}<textarea name=
 const choice = (name, label, choices, value) => `<label>${label}<select name="${name}">${opt(choices, value)}</select></label>`;
 let sourceVersion = '';
 function editor(r, source = '') {
+    if (!r || r.type === 'memo') return;
     sourceVersion = item(source)?.updated || '';
     edit = structuredClone(r);
     openBase = item(r.id)?.updated || '';
     conversion = source;
     const t = r.type, existing = !!item(r.id);
-    let form = t === 'inbox' ? area('title', '内容', r.title, 6) : field('title', t === 'shop' ? '商品名' : 'タイトル', 'text', r.title, t === 'memo' ? '' : 'required');
+    let form = t === 'inbox' ? area('title', '内容', r.title, 6) : field('title', t === 'shop' ? '商品名' : 'タイトル', 'text', r.title, 'required');
     if (t !== 'inbox')
         form += choice('cat', 'カテゴリ', [['', '未分類'], ...state.categories.map(c => [c.id, c.name])], r.cat);
     if (t === 'task')
-        form += `<div class="formgrid">${field('day', '期限日', 'date', r.due.slice(0, 10))}${field('time', '期限時刻', 'time', r.due.slice(11))}${choice('priority', '優先度', priorities, r.priority)}${choice('repeat', '繰り返し', cycles, r.repeat)}</div>`;
+        form += `<div class="formgrid">${field('day', '期限日', 'date', r.due.slice(0, 10))}${field('time', '期限時刻', 'time', r.due.slice(11))}<label class="task-priority">優先度<select class="priority" name="priority" data-priority="${esc(r.priority)}">${opt(priorities, r.priority)}</select></label>${choice('repeat', '繰り返し', cycles, r.repeat)}</div>`;
     if (t === 'event')
         form += cloud.eventFields(r) + `<label class="check"><input name="allDay" type="checkbox" ${r.allDay ? 'checked' : ''}>終日予定</label><div class="formgrid">${field('start', '開始', r.allDay ? 'date' : 'datetime-local', r.start, 'required')}${field('end', '終了', r.allDay ? 'date' : 'datetime-local', r.end, 'required')}</div>${field('place', '場所', 'text', r.place)}`;
-    if (t === 'memo')
-        form += field('tags', 'タグ（空白・カンマ区切り）', 'text', r.tags) + `<label class="check"><input type="checkbox" name="pin" ${r.pin ? 'checked' : ''}>ピン留め</label>`;
     if (t === 'shop')
         form += `<div class="formgrid">${field('price', '予定価格（円）', 'number', r.price, 'min="0" step="any"')}${field('actual', '購入価格（円）', 'number', r.actual, 'min="0" step="any"')}</div>${field('url', '商品URL', 'url', r.url, 'placeholder="https://"')}${r.url ? `<a href="${esc(r.url)}" rel="noopener noreferrer" target="_blank">商品ページを開く</a>` : ''}${choice('priority', '優先度', priorities, r.priority)}`;
     if (t !== 'inbox')
-        form += area('body', t === 'memo' ? '本文' : '詳細メモ', r.body, t === 'memo' ? 9 : 3);
-    const auto = t === 'memo' && !source;
-    show(dialogHead((source ? 'インボックスから変換 · ' : '') + groups[t] + (existing ? 'を編集' : 'を追加')) + `<form id="editor">${form}${t === 'memo' ? `<details><summary>Markdown プレビュー</summary><article id="preview">${markdown(r.body)}</article></details>` : ''}<div id="error" role="alert"></div><div class="formfoot">${existing ? ib('削除', 'delete:' + r.id, 'trash') : ''}<span id="savestate">${auto ? '自動保存' : ''}</span><button class="primary">${source ? '変換する' : auto ? '完了' : '保存'}</button></div></form>`);
+        form += area('body', '詳細メモ', r.body, 3);
+    show(dialogHead((source ? 'インボックスから変換 · ' : '') + groups[t] + (existing ? 'を編集' : 'を追加')) +
+        `<form id="editor">${form}<div id="error" role="alert"></div><div class="formfoot">${existing ? ib('削除', 'delete:' + r.id, 'trash') : ''}<button class="primary">${source ? '変換する' : '保存'}</button></div></form>`);
 }
 function collect() {
     const form = $('#editor'), f = new FormData(form), r = { ...edit };
-    for (const key of ['title', 'body', 'cat', 'priority', 'repeat', 'start', 'end', 'place', 'tags', 'url'])
+    for (const key of ['title', 'body', 'cat', 'priority', 'repeat', 'start', 'end', 'place', 'url'])
         if (f.has(key))
             r[key] = String(f.get(key));
-    if (r.type === 'memo') {
-        r.pin = f.has('pin');
-        if (!r.title.trim())
-            r.title = r.body.trim().split('\n')[0]?.slice(0, 50) || '無題のメモ';
-    }
     if (r.type === 'task') {
         if (f.get('time') && !f.get('day'))
             throw Error('時刻に対応する期限日を入力してください。');
@@ -275,80 +287,15 @@ async function commit(r, source = '') {
     openBase = r.updated;
     edit = { ...r };
 }
-let autoError = null, pendingWrites = 0;
-const draftKey = storagePrefix+'draft-' + uid();
-function recoverableDrafts() {
-    try {
-        return Object.keys(localStorage).filter(k => k.startsWith(storagePrefix+'draft-')).map(key => ({ key, r: JSON.parse(localStorage.getItem(key)) })).filter(d => d.r?.type === 'memo');
-    }
-    catch {
-        return [];
-    }
-}
-function draftNotice() {
-    const drafts = recoverableDrafts().filter(d => d.key !== draftKey || !pendingWrites);
-    return drafts.length ? panel('未保存のメモを復元', 'memo', drafts.map(d => btn('コピーを復元 · ' + d.r.title, 'recover:' + d.key, 'subbtn')).join('')) : '';
-}
-window.addEventListener('beforeunload', e => {
-    if (pendingWrites || autoError) {
-        e.preventDefault();
-        e.returnValue = '';
-    }
-});
-function autosave() {
-    let r;
-    try {
-        r = collect();
-    }
-    catch (e) {
-        fail(e);
-        return;
-    }
-    const journal = JSON.stringify(r);
-    try {
-        localStorage.setItem(draftKey, journal);
-    }
-    catch { }
-    pendingWrites++;
-    $('#savestate').textContent = '保存中…';
-    autoChain = autoChain.then(async () => {
-        try {
-            await commit(r);
-            autoError = null;
-            try {
-                if (localStorage.getItem(draftKey) === journal)
-                    localStorage.removeItem(draftKey);
-            }
-            catch { }
-            if ($('#savestate'))
-                $('#savestate').textContent = pendingWrites === 1 ? '保存済み' : '保存中…';
-            if ($('#error'))
-                $('#error').textContent = '';
-        }
-        catch (e) {
-            autoError = e;
-            fail(e);
-            if ($('#savestate'))
-                $('#savestate').textContent = '未保存';
-        }
-        finally {
-            pendingWrites--;
-        }
-    });
-}
 function closed() {
     recovery=null;
     dialog.close();
     dialog.innerHTML='';
     edit = null;
     conversion = '';
-    autoError = null;
 }
-async function dismiss() {
+function dismiss() {
     if(saving && ($('#resetPassword')||$('#resetEmail'))) return;
-    await autoChain;
-    if (autoError && !confirm('未保存の変更があります。閉じますか？'))
-        return;
     closed();
 }
 function catEditor(id) {
@@ -368,20 +315,8 @@ async function action(a) {
         toast('タスクに追加しました。原文は整理済みにあります。');
         return;
     }
-    if (k === 'recover') {
-        const draft = recoverableDrafts().find(d => d.key === v);
-        if (!draft)
-            return;
-        await save(s => {
-            const r = { ...draft.r, ...stamp() };
-            if (!s.categories.some(c => c.id === r.cat))
-                r.cat = '';
-            s.items.push(r);
-        });
-        if (localStorage.getItem(v) === JSON.stringify(draft.r))
-            localStorage.removeItem(v);
-        render();
-        toast('メモにコピーを復元しました');
+    if (k === 'export-drafts') {
+        download(legacyDrafts(),'my-dashboard-drafts');
         return;
     }
     if (k === 'theme') {
@@ -446,19 +381,18 @@ async function action(a) {
     }
     if (k === 'organize') {
         conversion = v;
-        show(dialogHead('整理先を選択') + `<p class="snippet">${esc(item(v).title)}</p><div class="choices">${['task', 'event', 'memo', 'shop'].map(t => btn(groups[t] + 'に変換', 'convert:' + t, 'subbtn', t)).join('')}</div>`);
+        show(dialogHead('整理先を選択') + `<p class="snippet">${esc(item(v).title)}</p><div class="choices">${['task', 'event', 'shop'].map(t => btn(groups[t] + 'に変換', 'convert:' + t, 'subbtn', t)).join('')}</div>`);
         return;
     }
     if (k === 'convert') {
         const origin = item(conversion);
         let r = record(v, origin.title.trim().split('\n')[0].slice(0, 120));
-        if (v === 'memo' || r.title !== origin.title)
+        if (r.title !== origin.title)
             r.body = origin.title;
         editor(r, origin.id);
         return;
     }
     if (k === 'delete') {
-        await autoChain;
         if (edit?.google) {
             if (!confirm('Google カレンダーからこの予定を削除しますか？')) return;
             await cloud.write(edit,'delete');
@@ -525,12 +459,7 @@ document.addEventListener('input', e => {
         updated.innerHTML = list();
         $('#results').replaceChildren(...updated.content.querySelector('#results').childNodes);
     }
-    if (e.target.closest('#editor') && edit?.type === 'memo') {
-        if ($('#preview'))
-            $('#preview').innerHTML = markdown($('#editor').elements.body.value);
-        if (!conversion)
-            autosave();
-    }
+    if (e.target.matches?.('select.priority')) e.target.dataset.priority = e.target.value;
 });
 document.addEventListener('change', async (e) => {
     try {
@@ -610,7 +539,6 @@ document.addEventListener('submit', async (e) => {
             toast('インボックスに保存しました');
         }
         if (e.target.id === 'editor') {
-            await autoChain;
             await commit(collect(), conversion);
             closed();
             toast('保存しました');
@@ -694,7 +622,7 @@ async function start() {
                 fail(e);
             }
         });
-        const poll=()=>{if(!document.hidden && !dialog.open && !saving && !pendingWrites) cloud.poll();};
+        const poll=()=>{if(!document.hidden && !dialog.open && !saving) cloud.poll();};
         window.addEventListener('online',poll);
         document.addEventListener('visibilitychange',poll);
         setInterval(poll,60000);

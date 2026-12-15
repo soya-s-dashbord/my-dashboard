@@ -173,7 +173,7 @@ i {
   border-bottom:1px solid var(--line);
   background:var(--top);
 }
-.crumb,.topright,.datechip,.actions,.panelhead,.panelhead h2,.capturefoot,.counts,.formfoot,.tag,.weekintro span,.eyebrow,.tools,.search,.categorycard small {
+.crumb,.topright,.datechip,.actions,.panelhead,.panelhead h2,.counts,.formfoot,.tag,.weekintro span,.eyebrow,.tools,.search,.categorycard small {
   display:flex;
   align-items:center;
   gap:10px;
@@ -202,7 +202,7 @@ main {
   margin:auto;
   padding:28px clamp(20px,3.2vw,50px) 50px;
 }
-.heading,.panelhead,.capturefoot,.formfoot,.categorycard {
+.heading,.panelhead,.formfoot,.categorycard {
   justify-content:space-between;
 }
 .heading {
@@ -223,7 +223,7 @@ h2 {
   font-size:18px;
   letter-spacing:.01em;
 }
-p,.capturefoot span,small {
+p,small {
   color:var(--muted);
 }
 p {
@@ -242,7 +242,7 @@ p {
 .homehead p {
   margin-bottom:19px;
 }
-.overview,.card,.capture,.categorycard {
+.overview,.card,.categorycard {
   border:1px solid var(--line);
   background:var(--surface);
   border-radius:14px;
@@ -305,12 +305,9 @@ p {
 .current .marked {
   background:var(--accent);
 }
-.card,.capture {
+.card {
   padding:20px 22px;
   min-width:0;
-}
-.capture {
-  margin-bottom:18px;
 }
 .panelhead {
   margin-bottom:14px;
@@ -344,32 +341,70 @@ textarea {
   opacity:.85;
 }
 #quick {
+  display:grid;
+  grid-template-columns:auto minmax(0,1fr) auto auto;
+  align-items:center;
+  gap:12px;
+  margin-bottom:18px;
+  padding:10px 14px;
   border:1px solid var(--line);
-  border-radius:10px;
-  background:var(--inner);
-  overflow:hidden;
+  border-radius:12px;
+  background:var(--surface);
 }
-#quick:focus-within {
-  border-color:var(--accent);
-}
-#quicktext {
-  display:block;
-  resize:vertical;
-  width:100%;
-  min-height:65px;
-  border:none;
-  background:transparent;
-  padding:12px 14px;
-  outline:0;
-}
-.capturefoot {
-  padding:0 11px 10px;
-}
-.capturefoot span {
+#quick label {
   display:flex;
   align-items:center;
-  gap:6px;
-  font-size:12px;
+  gap:8px;
+  font-weight:600;
+}
+#quicktext {
+  width:100%;
+  min-height:44px;
+  field-sizing:content;
+  max-height:160px;
+  line-height:1.5;
+  padding:9px 12px;
+}
+.rowtitle {
+  display:flex;
+  align-items:center;
+  gap:8px;
+  max-width:100%;
+}
+.rowtitle strong {min-width:0}
+.priority {
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  flex:none;
+  min-width:30px;
+  padding:2px 8px;
+  border-radius:6px;
+  font-size:13px;
+  font-weight:600;
+  line-height:1.5;
+  white-space:nowrap;
+}
+.priority[data-priority="高"] {background-color:#51292C;color:#F2A0A0}
+.priority[data-priority="中"] {background-color:#4B4025;color:#E7C77E}
+.priority[data-priority="低"] {background-color:#273E30;color:#9BC8A5}
+.priority[data-priority="未設定"] {background-color:#34373C;color:#B8BCC2}
+.task-priority select.priority {
+  width:max-content;
+  min-width:100px;
+  min-height:44px;
+  font-size:16px;
+  border:1px solid transparent;
+  padding-inline:12px;
+}
+.task-priority option {color:var(--text);background:var(--surface)}
+.formfoot .primary {margin-left:auto}
+@media(max-width:760px) {
+  #quick {grid-template-columns:minmax(0,1fr) auto;gap:8px;padding:12px;margin-bottom:12px}
+  #quick .pill {grid-column:2;grid-row:1;justify-self:end}
+  #quick label {font-size:15px}
+  #quick .primary {padding-inline:12px}
+  .rowtitle {gap:5px}
 }
 .primary {
   background:var(--accent);
@@ -688,7 +723,7 @@ a {
     margin-inline:0;
     font-size:17px;
   }
-  .card,.capture {
+  .card {
     padding:16px;
   }
   .weekintro {
@@ -746,13 +781,13 @@ a {
   .heading .primary {
     flex:none;
   }
-  .card,.capture {
+  .card {
     padding:15px;
   }
-  .overview,.capture {
+  .overview {
     margin-bottom:12px;
   }
-  .capturefoot .primary,.subbtn,.tabs button,.icon,.choices button {
+  .subbtn,.tabs button,.icon,.choices button {
     min-height:44px;
   }
   .addline,.link,.catlink,.pill,.late {
@@ -838,7 +873,7 @@ a {
 .overdue .rowtext small, .overdue .tick {color:var(--warm);border-color:var(--warm)}
 .overdue {border-left:3px solid var(--warm);padding-left:10px}
 .rowtext strong {font-size:16px}
-.rowtext small, .capturefoot span, .local {font-size:13px}
+.rowtext small, .local {font-size:13px}
 .rowtext small, .connection, .local, .checks label {overflow-wrap:anywhere}
 .connection form, form.connection, .connection label {display:grid;gap:8px;min-width:0}
 .connection form {max-width:580px;margin-top:14px}
@@ -892,9 +927,6 @@ button:disabled {cursor:default}
 .addline:hover {background:none;color:var(--text)}
 :root[data-theme=dark] .addline:hover {text-decoration:underline;text-underline-offset:3px}
 .addline svg {width:17px;height:17px}
-#quicktext {min-height:76px;padding:14px 16px}
-.capturefoot {padding:0 12px 12px 16px}
-.capturefoot .primary {min-width:96px}
 .catlink {background:var(--surface);padding:7px 11px}
 .catlink svg {color:var(--muted);opacity:1}
 .rowtext small,.tag {font-size:13px}
@@ -948,8 +980,6 @@ dialog :is(.primary,.subbtn) {min-height:42px}
   .weekday strong {font-size:17px}
   .weekday small {font-size:12px}
   .week {gap:2px}
-  .capturefoot {padding:0 9px 9px 12px}
-  .capturefoot .primary {min-width:78px;padding-inline:12px}
   .panelhead {flex-wrap:wrap}
   .heading {flex-wrap:wrap;gap:4px 12px}
   .heading>div {flex:1 1 130px}
@@ -971,12 +1001,10 @@ dialog :is(.primary,.subbtn) {min-height:42px}
 @media(max-width:370px) {
   #bottom .nav {font-size:11px}
   main {padding-inline:10px}
-  .card,.capture {padding:12px}
+  .card {padding:12px}
   .glance button {font-size:12px;gap:3px}
   .glance svg {width:15px}
   .panelhead h2 {font-size:16px;gap:6px}
-  .capturefoot span {font-size:12px}
-  .capturefoot .primary {min-width:66px;padding-inline:9px}
 }
 @media(prefers-reduced-motion:reduce) {
   button {transition:none}
