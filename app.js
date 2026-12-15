@@ -6,8 +6,8 @@ import { transact, listen, storagePrefix } from './storage.js';
 import { esc, icon, btn, ib, opt } from './view.js';
 const $ = s => document.querySelector(s), main = $('#main'), dialog = $('#dialog');
 let recovery=takeRecovery(location,globalThis.history);
-const names = { home: 'ホーム', inbox: 'インボックス', task: 'タスク', event: 'カレンダー', shop: '買い物', category: 'カテゴリ', settings: '設定' };
-const sub = { inbox: '思いついたことを、ここから整理。', task: 'やることと期限をまとめて確認。', event: '予定とタスクの期限を確認。', shop: '買うものと予算をひとまとめに。', category: 'カテゴリごとに関連する情報を確認。', settings: '表示とローカルデータの管理。' };
+const names = { home: 'ホーム', inbox: 'インボックス', task: 'タスク', event: 'カレンダー', category: 'カテゴリ', settings: '設定' };
+const sub = { inbox: '思いついたことを、ここから整理。', task: 'やることと期限をまとめて確認。', event: '予定とタスクの期限を確認。', category: 'カテゴリごとに関連する情報を確認。', settings: '表示とローカルデータの管理。' };
 let state, route = 'home', selected = '', filter = '', query = '', catFilter = '', prioFilter = '', sort = '期限順', mode = '週', focus = today(), captured = '', edit = null, openBase = '', conversion = '', saving = false, timer, theme = 'dark';
 try {
     theme = localStorage.getItem(storagePrefix+'theme') || 'dark';
@@ -143,19 +143,42 @@ function home() {
 </form>
 <div class="grid">${panel('今日の予定', 'event', rows(agenda, '今日の予定はありません') + btn('予定を追加', 'new:event', 'addline', 'plus'), 'day:' + d, '日別表示')}${panel('今日のタスク', 'task', `<div class="counts">${btn('期限切れ ' + overdueCount, 'tasks:期限切れ', overdueStyle)}${btn('今日 ' + active.filter(t => bucket(t) === '今日').length, 'tasks:今日', 'pill')}${btn('期限なし ' + active.filter(t => !t.due).length, 'tasks:期限なし', 'pill')}</div>` + rows(todo, '今日が期限のタスクはありません') + btn('タスクを追加', 'new:task', 'addline', 'plus'), 'nav:task')}${panel('直近の予定', 'clock', rows(later.slice(0, 4), '明日以降の予定はありません'), 'nav:event', 'カレンダー')}${panel('カテゴリ', 'category', `<div class="catgrid">${categoryList}</div>`, 'nav:category', '管理')}</div>`;
 }
+let shopQuery = '', shopCategory = '';
+function shoppingResults() {
+    const all = items('shop');
+    const total = all.filter(x => !x.bought).reduce((sum, x) => sum + Number(x.price), 0);
+    const matches = all.filter(x => (!shopCategory || x.cat === shopCategory) &&
+        [x.title, x.body, x.tags, cat(x.cat)?.name].join(' ').toLowerCase().includes(shopQuery.toLowerCase()))
+        .sort((a, b) => b.updated.localeCompare(a.updated));
+    const pending = matches.filter(x => !x.bought), bought = matches.filter(x => x.bought);
+    return `<p class="shop-total">未購入の予定価格合計 <strong>${yen(total)}</strong></p>
+        <div id="pending-shop">${rows(pending, shopQuery || shopCategory ? '該当する商品はありません' : '未購入の商品はありません')}</div>
+        <details id="purchases" ${$('#purchases')?.open ? 'open' : ''}>
+            <summary>購入履歴（${bought.length}件）</summary>${rows(bought, '購入履歴はありません')}
+        </details>`;
+}
+function shoppingList() {
+    return `<section class="card" id="shopping" aria-labelledby="shop-title">
+        <div class="panelhead"><h2 id="shop-title"><span class="panelicon">${icon('shop')}</span>買い物リスト</h2>
+            ${btn('商品を追加', 'new:shop', 'primary', 'plus')}</div>
+        <div class="tools">
+            <label class="search">${icon('search')}<input id="shop-query" aria-label="商品を検索" placeholder="商品を検索" value="${esc(shopQuery)}"></label>
+            <select id="shop-category" aria-label="商品のカテゴリ絞り込み">${opt([['', '全カテゴリ'], ...state.categories.map(c => [c.id, c.name])], shopCategory)}</select>
+        </div>
+        <div id="shop-results">${shoppingResults()}</div>
+    </section>`;
+}
 function list() {
     let rs = items(route);
-    const options = route === 'task' ? ['すべて', '今日', '近日中', '期限切れ', '期限なし', '以降', '完了履歴'] : route === 'shop' ? ['未購入', '購入履歴'] : ['未整理', '整理済み', 'すべて'];
+    const options = route === 'task' ? ['すべて', '今日', '近日中', '期限切れ', '期限なし', '以降', '完了履歴'] : ['未整理', '整理済み', 'すべて'];
     const f = options.includes(filter) ? filter : options[0];
     if (route === 'task')
         rs = rs.filter(t => f === '完了履歴' ? t.done : !t.done && (f === 'すべて' || bucket(t) === f));
     if (route === 'inbox' && f !== 'すべて')
         rs = rs.filter(t => t.organized === (f === '整理済み'));
-    if (route === 'shop')
-        rs = rs.filter(t => t.bought === (f === '購入履歴'));
     rs = rs.filter(t => (!catFilter || t.cat === catFilter) && (!prioFilter || t.priority === prioFilter) && [t.title, t.body, t.tags, cat(t.cat)?.name].join(' ').toLowerCase().includes(query.toLowerCase()));
     rs.sort((a, b) => (route === 'task' && sort === '期限順' ? (a.due || '9999').localeCompare(b.due || '9999') : route === 'task' && sort === '優先度順' ? ['高', '中', '低', '未設定'].indexOf(a.priority) - ['高', '中', '低', '未設定'].indexOf(b.priority) : 0) || b.updated.localeCompare(a.updated));
-    return heading(names[route], sub[route], btn('追加', 'new:' + route, 'primary', 'plus')) + `<div class="tabs">${options.map(o => btn(o, 'filter:' + o, f === o ? 'selected' : '')).join('')}</div><section class="card"><div class="tools"><label class="search">${icon('search')}<input id="query" aria-label="検索" placeholder="キーワードで検索" value="${esc(query)}"></label><select id="catfilter" aria-label="カテゴリ絞り込み">${opt([['', '全カテゴリ'], ...state.categories.map(c => [c.id, c.name])], catFilter)}</select>${route === 'task' ? `<select id="priofilter" aria-label="優先度絞り込み">${opt([['', '全優先度'], ...priorities], prioFilter)}</select><select id="sort" aria-label="並べ替え">${opt(['期限順', '優先度順', '更新順'], sort)}</select>` : ''}</div>${route === 'shop' ? `<p>未購入の予定価格合計　<strong>${yen(items('shop').filter(x => !x.bought).reduce((a, x) => a + Number(x.price), 0))}</strong></p>` : ''}<div id="results">${rows(rs)}</div></section>`;
+    return heading(names[route], sub[route], btn('追加', 'new:' + route, 'primary', 'plus')) + `<div class="tabs">${options.map(o => btn(o, 'filter:' + o, f === o ? 'selected' : '')).join('')}</div><section class="card"><div class="tools"><label class="search">${icon('search')}<input id="query" aria-label="検索" placeholder="キーワードで検索" value="${esc(query)}"></label><select id="catfilter" aria-label="カテゴリ絞り込み">${opt([['', '全カテゴリ'], ...state.categories.map(c => [c.id, c.name])], catFilter)}</select>${route === 'task' ? `<select id="priofilter" aria-label="優先度絞り込み">${opt([['', '全優先度'], ...priorities], prioFilter)}</select><select id="sort" aria-label="並べ替え">${opt(['期限順', '優先度順', '更新順'], sort)}</select>` : ''}</div><div id="results">${rows(rs)}</div></section>` + (route === 'task' ? shoppingList() : '');
 }
 function calendar() {
     const first = mode === '月' ? focus.slice(0, 8) + '01' : focus, start = shift(first, -((dayOf(first).getUTCDay() + 6) % 7));
@@ -199,9 +222,12 @@ function render() {
 }
 function locationRead() {
     const [r, id] = location.hash.slice(1).split('/').map(decodeURIComponent);
-    route = Object.hasOwn(names, r) ? r : 'home';
+    const jumpToShop = r === 'shop' || (r === 'task' && id === 'shop');
+    if (r === 'shop') history.replaceState(history.state, '', '#task/shop');
+    route = jumpToShop ? 'task' : Object.hasOwn(names, r) ? r : 'home';
     selected = id || '';
-    filter = route === 'task' ? selected : '';
+    filter = route === 'task' && !jumpToShop ? selected : '';
+    shopQuery = shopCategory = '';
     if (route === 'event' && /^\d{4}-\d{2}-\d{2}$/.test(selected) && Number.isFinite(+dayOf(selected))) {
         focus = selected;
         mode = '日';
@@ -213,7 +239,8 @@ function locationRead() {
     catFilter = '';
     prioFilter = '';
     render();
-    window.scrollTo(0, 0);
+    if (jumpToShop) $('#shopping').scrollIntoView();
+    else window.scrollTo(0, 0);
     cloud.view();
 }
 function go(r, id = '') {
@@ -469,6 +496,10 @@ document.addEventListener('click', e => {
 document.addEventListener('input', e => {
     if (e.target.id === 'quicktext')
         captured = e.target.value;
+    if (e.target.id === 'shop-query') {
+        shopQuery = e.target.value;
+        $('#shop-results').innerHTML = shoppingResults();
+    }
     if (e.target.id === 'query') {
         query = e.target.value;
         const updated = document.createElement('template');
@@ -481,6 +512,10 @@ document.addEventListener('change', async (e) => {
     try {
         const t = e.target;
         if(t.dataset.calendar) return await cloud.visibility(t.dataset.calendar,t.checked);
+        if (t.id === 'shop-category') {
+            shopCategory = t.value;
+            $('#shop-results').innerHTML = shoppingResults();
+        }
         if (t.id === 'catfilter' || t.id === 'priofilter' || t.id === 'sort') {
             if (t.id === 'catfilter')
                 catFilter = t.value;

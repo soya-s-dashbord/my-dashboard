@@ -591,6 +591,26 @@ textarea {
 .tools {
   margin-bottom:15px;
 }
+#shopping {scroll-margin-top:16px}
+#shopping .panelhead {gap:8px}
+#shopping .primary {white-space:nowrap}
+.shop-total {
+  display:flex;
+  flex-wrap:wrap;
+  align-items:center;
+  justify-content:space-between;
+  gap:6px;
+  color:var(--muted);
+  margin-bottom:10px;
+}
+.shop-total strong {font-size:18px;color:var(--text);overflow-wrap:anywhere}
+#purchases {border-top:1px solid var(--line);margin-top:8px}
+#purchases summary {cursor:pointer;padding:12px 0;color:var(--muted)}
+#purchases summary:hover,#purchases[open] summary {color:var(--text)}
+@media(max-width:380px) {
+  #shopping .primary {padding-inline:9px;font-size:14px}
+  #shopping .panelicon {display:none}
+}
 .tools select {
   font-size:14px;
 }
