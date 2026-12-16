@@ -1,4 +1,4 @@
-import { groups, priorities, cycles, now, japan, today, dayOf, shift, month, bucket, occurs, toggleTask, validate, record, stamp, putItem, removeCategory } from './model.js';
+import { agendaStates, taskFromWish, groups, priorities, cycles, now, japan, today, dayOf, shift, month, bucket, occurs, toggleTask, validate, record, stamp, putItem, removeCategory } from './model.js';
 import { vault } from './session.js';
 import { integrations } from './integrations.js';
 import {takeRecovery, requestReset, resetOwner} from './cloud.js';
@@ -100,8 +100,34 @@ function priorityBadge(priority) {
     if (!priority || priority === '未設定') return '';
     return `<span class="priority" data-priority="${esc(priority)}" aria-label="優先度 ${esc(priority)}">${esc(priority)}</span>`;
 }
-function row(r) {
+function duration(minutes) {
+    const h = Math.floor(minutes / 60), m = minutes % 60;
+    return (h ? h + '時間' : '') + (m ? m + '分' : '');
+}
+function agendaRows(events) {
+    const states = agendaStates(events);
+    return events.map((e, i) => row(e, states[i])).join('') || empty('今日の予定はありません');
+}
+function agendaDetail(status) {
+    if (status?.kind === 'ongoing')
+        return `<span class="agenda-status"><b>進行中</b>残り${duration(status.left)}</span>
+            <progress aria-label="予定の経過" max="100" value="${status.progress}"></progress>`;
+    if (status?.kind === 'next')
+        return `<span class="agenda-status"><b>次の予定</b>開始まで${duration(status.left)}</span>`;
+    return '';
+}
+function row(r, status) {
     const late=r.type==='task' && !r.done && bucket(r)==='期限切れ';
+    if (r.type === 'wish') {
+        return `<div class="row wish-row">
+            <button class="tick ${r.done?'on':''}" data-act="toggle:${esc(r.id)}" aria-label="${r.done?'未達成に戻す':'達成済みにする'}">${r.done?icon('check',14):''}</button>
+            <button class="rowtext" data-act="edit:${esc(r.id)}">
+                <span class="rowtitle"><strong>${esc(r.title)}</strong>${tag(r.cat)}</span>
+                ${r.body?`<small>${esc(r.body)}</small>`:''}
+                ${r.done?`<small>達成 ${esc(tokyoTime(r.done))}</small>`:''}
+            </button>${!r.done?btn('タスクに変換','promote:'+r.id,'link'):''}
+        </div>`;
+    }
     const task = r.type === 'task';
     const detail = (r.google ? 'Google · ' : '') + rowDetail(r, late);
     const category = tag(r.cat);
@@ -113,15 +139,15 @@ function row(r) {
         : `<span class="rowicon" style="color:${cat(r.cat)?.color || 'var(--accent)'}">${icon(r.type)}</span>`;
     const organize = r.type === 'inbox' && !r.organized
         ? btn('整理', 'organize:' + r.id, 'subbtn') + ib('すぐにタスクに変換','fast:'+r.id,'task') : '';
-    return `<div class="row ${late?'overdue':''}">${control}
+    return `<div class="row ${late?'overdue':status?.kind || ''}">${control}
         <button class="rowtext" data-act="edit:${esc(r.id)}">
             <span class="rowtitle"><strong>${esc(r.title)}</strong>${task ? category : ''}</span>
-            ${metadata}
+            ${metadata}${agendaDetail(status)}
             ${task && r.done ? `<small>完了 ${esc(tokyoTime(r.done))}</small>` : ''}
         </button>${task ? '' : category}${organize}</div>`;
 }
 function rows(rs, msg = '該当する項目はありません') {
-    return rs.length ? rs.map(row).join('') : empty(msg);
+    return rs.length ? rs.map(r => row(r)).join('') : empty(msg);
 }
 function home() {
     const d = today(), active = items('task').filter(x => !x.done), events = items('event').sort((a, b) => a.start.localeCompare(b.start)), agenda = events.filter(e => occurs(e, d)), later = events.filter(e => e.start.slice(0, 10) > d), unread = items('inbox').filter(x => !x.organized).length;
@@ -141,7 +167,7 @@ function home() {
     <button class="primary">${icon('send',16)} 保存</button>
     ${btn('未整理 ' + unread + ' 件', 'nav:inbox', 'pill', 'inbox')}
 </form>
-<div class="grid">${panel('今日の予定', 'event', rows(agenda, '今日の予定はありません') + btn('予定を追加', 'new:event', 'addline', 'plus'), 'day:' + d, '日別表示')}${panel('今日のタスク', 'task', `<div class="counts">${btn('期限切れ ' + overdueCount, 'tasks:期限切れ', overdueStyle)}${btn('今日 ' + active.filter(t => bucket(t) === '今日').length, 'tasks:今日', 'pill')}${btn('期限なし ' + active.filter(t => !t.due).length, 'tasks:期限なし', 'pill')}</div>` + rows(todo, '今日が期限のタスクはありません') + btn('タスクを追加', 'new:task', 'addline', 'plus'), 'nav:task')}${panel('直近の予定', 'clock', rows(later.slice(0, 4), '明日以降の予定はありません'), 'nav:event', 'カレンダー')}${panel('カテゴリ', 'category', `<div class="catgrid">${categoryList}</div>`, 'nav:category', '管理')}</div>`;
+<div class="grid">${panel('今日の予定', 'event', `<div id="agenda" data-date="${d}">${agendaRows(agenda)}</div>` + btn('予定を追加', 'new:event', 'addline', 'plus'), 'day:' + d, '日別表示')}${panel('今日のタスク', 'task', `<div class="counts">${btn('期限切れ ' + overdueCount, 'tasks:期限切れ', overdueStyle)}${btn('今日 ' + active.filter(t => bucket(t) === '今日').length, 'tasks:今日', 'pill')}${btn('期限なし ' + active.filter(t => !t.due).length, 'tasks:期限なし', 'pill')}</div>` + rows(todo, '今日が期限のタスクはありません') + btn('タスクを追加', 'new:task', 'addline', 'plus'), 'nav:task')}${panel('直近の予定', 'clock', rows(later.slice(0, 4), '明日以降の予定はありません'), 'nav:event', 'カレンダー')}${panel('カテゴリ', 'category', `<div class="catgrid">${categoryList}</div>`, 'nav:category', '管理')}</div>`;
 }
 let shopQuery = '', shopCategory = '';
 function shoppingResults() {
@@ -168,6 +194,18 @@ function shoppingList() {
         <div id="shop-results">${shoppingResults()}</div>
     </section>`;
 }
+function wishList() {
+    const wishes = items('wish').sort((a,b) => b.updated.localeCompare(a.updated));
+    const done = wishes.filter(w => w.done);
+    return `<section class="card" id="wishes" aria-labelledby="wish-title">
+        <div class="panelhead"><h2 id="wish-title"><span class="panelicon">${icon('wish')}</span>やりたいことリスト</h2>
+            ${btn('追加','new:wish','primary','plus')}</div>
+        <div id="pending-wishes">${rows(wishes.filter(w => !w.done), 'やりたいことを追加しましょう')}</div>
+        <details id="achieved" ${$('#achieved')?.open ? 'open' : ''}>
+            <summary>達成済み（${done.length}件）</summary>${rows(done, '達成済みの項目はありません')}
+        </details>
+    </section>`;
+}
 function list() {
     let rs = items(route);
     const options = route === 'task' ? ['すべて', '今日', '近日中', '期限切れ', '期限なし', '以降', '完了履歴'] : ['未整理', '整理済み', 'すべて'];
@@ -178,7 +216,7 @@ function list() {
         rs = rs.filter(t => t.organized === (f === '整理済み'));
     rs = rs.filter(t => (!catFilter || t.cat === catFilter) && (!prioFilter || t.priority === prioFilter) && [t.title, t.body, t.tags, cat(t.cat)?.name].join(' ').toLowerCase().includes(query.toLowerCase()));
     rs.sort((a, b) => (route === 'task' && sort === '期限順' ? (a.due || '9999').localeCompare(b.due || '9999') : route === 'task' && sort === '優先度順' ? ['高', '中', '低', '未設定'].indexOf(a.priority) - ['高', '中', '低', '未設定'].indexOf(b.priority) : 0) || b.updated.localeCompare(a.updated));
-    return heading(names[route], sub[route], btn('追加', 'new:' + route, 'primary', 'plus')) + `<div class="tabs">${options.map(o => btn(o, 'filter:' + o, f === o ? 'selected' : '')).join('')}</div><section class="card"><div class="tools"><label class="search">${icon('search')}<input id="query" aria-label="検索" placeholder="キーワードで検索" value="${esc(query)}"></label><select id="catfilter" aria-label="カテゴリ絞り込み">${opt([['', '全カテゴリ'], ...state.categories.map(c => [c.id, c.name])], catFilter)}</select>${route === 'task' ? `<select id="priofilter" aria-label="優先度絞り込み">${opt([['', '全優先度'], ...priorities], prioFilter)}</select><select id="sort" aria-label="並べ替え">${opt(['期限順', '優先度順', '更新順'], sort)}</select>` : ''}</div><div id="results">${rows(rs)}</div></section>` + (route === 'task' ? shoppingList() : '');
+    return heading(names[route], sub[route], btn('追加', 'new:' + route, 'primary', 'plus')) + `<div class="tabs">${options.map(o => btn(o, 'filter:' + o, f === o ? 'selected' : '')).join('')}</div><section class="card"><div class="tools"><label class="search">${icon('search')}<input id="query" aria-label="検索" placeholder="キーワードで検索" value="${esc(query)}"></label><select id="catfilter" aria-label="カテゴリ絞り込み">${opt([['', '全カテゴリ'], ...state.categories.map(c => [c.id, c.name])], catFilter)}</select>${route === 'task' ? `<select id="priofilter" aria-label="優先度絞り込み">${opt([['', '全優先度'], ...priorities], prioFilter)}</select><select id="sort" aria-label="並べ替え">${opt(['期限順', '優先度順', '更新順'], sort)}</select>` : ''}</div><div id="results">${rows(rs)}</div></section>` + (route === 'task' ? shoppingList() + wishList() : '');
 }
 function calendar() {
     const first = mode === '月' ? focus.slice(0, 8) + '01' : focus, start = shift(first, -((dayOf(first).getUTCDay() + 6) % 7));
@@ -196,7 +234,7 @@ function calendar() {
 }
 function categories() {
     const c = cat(selected);
-    return heading(c?.name || 'カテゴリ', sub.category, btn(c ? '編集' : 'カテゴリを追加', c ? 'editcat:' + c.id : 'newcat', 'primary', c ? 'pen' : 'plus')) + (c ? btn('カテゴリ一覧', 'nav:category', 'subbtn', 'prev') + ['task', 'event', 'shop'].map(t => panel(groups[t], t, rows(items(t).filter(r => r.cat === c.id)))).join('') : `<div class="grid">${state.categories.map(c => `<button data-act="cat:${esc(c.id)}" class="categorycard">${tag(c.id)}<small>${state.items.filter(r => r.type !== 'memo' && r.cat === c.id).length} 件 ${icon('next', 14)}</small></button>`).join('')}</div>`);
+    return heading(c?.name || 'カテゴリ', sub.category, btn(c ? '編集' : 'カテゴリを追加', c ? 'editcat:' + c.id : 'newcat', 'primary', c ? 'pen' : 'plus')) + (c ? btn('カテゴリ一覧', 'nav:category', 'subbtn', 'prev') + ['task', 'event', 'shop', 'wish'].map(t => panel(groups[t], t, rows(items(t).filter(r => r.cat === c.id)))).join('') : `<div class="grid">${state.categories.map(c => `<button data-act="cat:${esc(c.id)}" class="categorycard">${tag(c.id)}<small>${state.items.filter(r => r.type !== 'memo' && r.cat === c.id).length} 件 ${icon('next', 14)}</small></button>`).join('')}</div>`);
 }
 function legacyDrafts() {
     const drafts = [];
@@ -279,9 +317,10 @@ function editor(r, source = '') {
     if (t === 'shop')
         form += `<div class="formgrid">${field('price', '予定価格（円）', 'number', r.price, 'min="0" step="any"')}${field('actual', '購入価格（円）', 'number', r.actual, 'min="0" step="any"')}</div>${field('url', '商品URL', 'url', r.url, 'placeholder="https://"')}${r.url ? `<a href="${esc(r.url)}" rel="noopener noreferrer" target="_blank">商品ページを開く</a>` : ''}${choice('priority', '優先度', priorities, r.priority)}`;
     if (t !== 'inbox')
-        form += area('body', '詳細メモ', r.body, 3);
-    show(dialogHead((source ? 'インボックスから変換 · ' : '') + groups[t] + (existing ? 'を編集' : 'を追加')) +
-        `<form id="editor">${form}<div id="error" role="alert"></div><div class="formfoot">${existing ? ib('削除', 'delete:' + r.id, 'trash') : ''}<button class="primary">${source ? '変換する' : '保存'}</button></div></form>`);
+        form += area('body', t === 'wish' ? '補足情報（任意）' : '詳細メモ', r.body, 3);
+    const promoting = t === 'task' && item(r.id)?.type === 'wish';
+    show(dialogHead(promoting ? 'やりたいことをタスクに変換' : (source ? 'インボックスから変換 · ' : '') + groups[t] + (existing ? 'を編集' : 'を追加')) +
+        `<form id="editor">${form}<div id="error" role="alert"></div><div class="formfoot">${existing && !promoting ? ib('削除', 'delete:' + r.id, 'trash') : ''}<button class="primary">${source || promoting ? '変換する' : '保存'}</button></div></form>`);
 }
 function collect() {
     const form = $('#editor'), f = new FormData(form), r = { ...edit };
@@ -409,6 +448,10 @@ async function action(a) {
         editor(item(v));
         return;
     }
+    if (k === 'promote') {
+        editor(taskFromWish(item(v)));
+        return;
+    }
     if (k === 'toggle') {
         await save(s => {
             let r = s.items.find(x => x.id === v);
@@ -416,6 +459,8 @@ async function action(a) {
                 return;
             if (r.type === 'task')
                 toggleTask(s, r);
+            else if (r.type === 'wish')
+                r.done = r.done ? '' : now();
             else
                 r.bought = !r.bought;
             r.updated = now();
@@ -424,7 +469,7 @@ async function action(a) {
     }
     if (k === 'organize') {
         conversion = v;
-        show(dialogHead('整理先を選択') + `<p class="snippet">${esc(item(v).title)}</p><div class="choices">${['task', 'event', 'shop'].map(t => btn(groups[t] + 'に変換', 'convert:' + t, 'subbtn', t)).join('')}</div>`);
+        show(dialogHead('整理先を選択') + `<p class="snippet">${esc(item(v).title)}</p><div class="choices">${['task', 'event', 'shop', 'wish'].map(t => btn(groups[t] + 'に変換', 'convert:' + t, 'subbtn', t)).join('')}</div>`);
         return;
     }
     if (k === 'convert') {
@@ -446,6 +491,9 @@ async function action(a) {
         if (!confirm('この項目を削除しますか？'))
             return;
         await save(s => {
+            const target = s.items.find(x => x.id === v);
+            if (!target || target.type !== edit?.type || target.updated !== openBase)
+                throw Error('別の画面で更新されました。内容を確認してから削除してください。');
             s.items = s.items.filter(x => x.id !== v);
         });
         closed();
@@ -678,14 +726,34 @@ async function start() {
         document.addEventListener('visibilitychange',poll);
         setInterval(poll,60000);
         let minute = japan();
-        setInterval(() => {
-            const v = japan();
-            if (v !== minute) {
-                minute = v;
-                if (!dialog.open && !['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName))
-                    render();
-            }
-        }, 15000);
+        function updateClock() {
+            const clock = japan();
+            if (document.hidden || clock === minute) return;
+            const agenda = $('#agenda'), day = clock.slice(0, 10);
+            if (agenda && agenda.dataset.date !== day) {
+                // A suspended PWA may resume on another day while quick entry is focused.
+                const draft = $('#quicktext'), focused = document.activeElement === draft;
+                render();
+                $('#quicktext').replaceWith(draft);
+                if (focused) draft.focus({preventScroll:true});
+            } else if (dialog.open || ['INPUT','TEXTAREA','SELECT'].includes(document.activeElement?.tagName)) {
+                if (!agenda) return;
+                agenda.innerHTML = agendaRows(items('event').filter(e => occurs(e, day))
+                    .sort((a,b) => a.start.localeCompare(b.start)));
+            } else render();
+            minute = clock;
+        }
+        let clockTimer;
+        function scheduleClock() {
+            clearTimeout(clockTimer);
+            if (document.hidden) return;
+            updateClock();
+            clockTimer = window.setTimeout(scheduleClock, 60000 - Date.now() % 60000);
+        }
+        document.addEventListener('visibilitychange', scheduleClock);
+        window.addEventListener('pageshow', scheduleClock);
+        window.addEventListener('focus', scheduleClock);
+        scheduleClock();
         if ('serviceWorker' in navigator)
             navigator.serviceWorker.register('./sw.js',{scope:'./',updateViaCache:'none'}).catch(() => toast('オフライン利用を準備できませんでした'));
     }

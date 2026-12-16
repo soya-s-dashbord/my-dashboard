@@ -1,4 +1,4 @@
-export const groups = { task: 'タスク', event: '予定', memo: 'メモ', shop: '買い物', inbox: 'インボックス' };
+export const groups = { wish: 'やりたいこと', task: 'タスク', event: '予定', memo: 'メモ', shop: '買い物', inbox: 'インボックス' };
 export const priorities = ['未設定', '高', '中', '低'];
 export const cycles = ['なし', '毎日', '毎週', '毎月'];
 export const uid = () => crypto.randomUUID();
@@ -113,6 +113,8 @@ export function validate(s) {
             bad();
         if (r.type === 'event' && (!validDate(r.start) || !validDate(r.end) || r.start > r.end || typeof r.allDay !== 'boolean' || r.start.length !== (r.allDay ? 10 : 16) || r.end.length !== r.start.length || !str(r.place)))
             bad();
+        if (r.type === 'wish' && r.done !== '' && !time(r.done))
+            bad();
         if (r.type === 'memo' && (!str(r.tags) || typeof r.pin !== 'boolean'))
             bad();
         if (r.type === 'inbox' && typeof r.organized !== 'boolean')
@@ -123,5 +125,5 @@ export function validate(s) {
     return s;
 }
 export function record(type, title = '') {
-    return { ...stamp(), type, title, body: '', cat: '', ...({ inbox: { organized: false }, task: { due: '', priority: '未設定', repeat: 'なし', done: '' }, memo: { tags: '', pin: false }, event: { start: today(), end: today(), allDay: true, place: '' }, shop: { priority: '未設定', price: '', actual: '', url: '', bought: false } }[type]) };
+    return { ...stamp(), type, title, body: '', cat: '', ...({ wish: { done: '' }, inbox: { organized: false }, task: { due: '', priority: '未設定', repeat: 'なし', done: '' }, memo: { tags: '', pin: false }, event: { start: today(), end: today(), allDay: true, place: '' }, shop: { priority: '未設定', price: '', actual: '', url: '', bought: false } }[type]) };
 }

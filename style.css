@@ -604,9 +604,9 @@ textarea {
   margin-bottom:10px;
 }
 .shop-total strong {font-size:18px;color:var(--text);overflow-wrap:anywhere}
-#purchases {border-top:1px solid var(--line);margin-top:8px}
-#purchases summary {cursor:pointer;padding:12px 0;color:var(--muted)}
-#purchases summary:hover,#purchases[open] summary {color:var(--text)}
+:is(#purchases,#achieved) {border-top:1px solid var(--line);margin-top:8px}
+:is(#purchases,#achieved) summary {cursor:pointer;padding:12px 0;color:var(--muted)}
+:is(#purchases,#achieved) summary:hover,:is(#purchases,#achieved)[open] summary {color:var(--text)}
 @media(max-width:380px) {
   #shopping .primary {padding-inline:9px;font-size:14px}
   #shopping .panelicon {display:none}
@@ -1062,4 +1062,52 @@ dialog :is(.primary,.subbtn) {min-height:42px}
 }
 @media(prefers-reduced-motion:reduce) {
   button {transition:none}
+}
+
+#agenda .ended .rowtext, #agenda .ended small, #agenda .ended .tag {color:var(--muted)}
+#agenda .ended strong {font-weight:400}
+#agenda .ongoing {
+  background:#35451C;
+  color:#fff;
+  padding:8px;
+  border-radius:10px;
+  margin:5px 0;
+  border:0;
+}
+#agenda .ongoing .rowtext {color:#fff}
+#agenda .ongoing small, #agenda .ongoing .tag {color:#E1E9D5}
+#agenda .ongoing .rowicon {color:#E1E9D5!important}
+#agenda .agenda-status {
+  display:flex;
+  align-items:center;
+  flex-wrap:wrap;
+  gap:3px 8px;
+  font-size:14px;
+  margin-top:3px;
+}
+.agenda-status b {border-radius:5px;padding:1px 6px;background:var(--tint);font-size:13px}
+.ongoing .agenda-status b {color:#243610;background:#DCEBC0}
+#agenda progress {
+  width:100%;
+  height:6px;
+  border:none;
+  border-radius:6px;
+  overflow:hidden;
+  margin-top:6px;
+  background:#596944;
+  accent-color:#CCE893;
+}
+#agenda progress::-webkit-progress-bar {background:#596944}
+#agenda progress::-webkit-progress-value {background:#CCE893}
+#agenda progress::-moz-progress-bar {background:#CCE893}
+.wish-row .link {flex:none;font-size:14px;min-height:44px}
+.wish-row small {max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media(max-width:480px) {
+  #wishes .panelicon {display:none}
+  #wishes .panelhead {gap:5px}
+  #wishes .primary {padding-inline:10px}
+  .wish-row {flex-wrap:wrap;gap:0 8px}
+  .wish-row .rowtext {flex-basis:calc(100% - 40px)}
+  .wish-row .link {margin-left:32px}
+  #agenda .row {gap:4px}
 }
