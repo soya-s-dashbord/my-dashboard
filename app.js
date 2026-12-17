@@ -125,7 +125,7 @@ function row(r, status) {
                 <span class="rowtitle"><strong>${esc(r.title)}</strong>${tag(r.cat)}</span>
                 ${r.body?`<small>${esc(r.body)}</small>`:''}
                 ${r.done?`<small>達成 ${esc(tokyoTime(r.done))}</small>`:''}
-            </button>${!r.done?btn('タスクに変換','promote:'+r.id,'link'):''}
+            </button>${route !== 'home' && !r.done ? btn('タスクに変換','promote:'+r.id,'link'):''}
         </div>`;
     }
     const task = r.type === 'task';
@@ -159,7 +159,6 @@ function home() {
         const v = shift(weekStart, i);
         return `<button data-act="day:${v}" class="weekday ${v === d ? 'current' : ''}"><small>${'月火水木金土日'[i]}</small><strong>${Number(v.slice(8))}</strong><i class="${events.some(e => occurs(e, v)) || active.some(t => t.due.startsWith(v)) ? 'marked' : ''}"></i></button>`;
     }).join('');
-    const categoryList = state.categories.map(c => `<button class="catlink" data-act="cat:${esc(c.id)}"><i style="background:${c.color}"></i>${esc(c.name)}${icon('next', 13)}</button>`).join('');
     return `<div class="homehead"><div class="glance">${btn('予定 '+agenda.length+' 件','day:'+d,'pill','event')}${btn('今日 '+active.filter(t=>bucket(t)==='今日').length+' 件','tasks:今日','pill','task')}${btn('期限切れ '+overdueCount+' 件','tasks:期限切れ',overdueStyle)}</div><div class="eyebrow"><i></i> ${when(d, { year: 'numeric', month: 'long' })}</div><h1>今日のダッシュボード</h1><p>${when(d, { month: 'long', day: 'numeric', weekday: 'long' })}の予定とタスク</p></div><div class="overview"><div class="weekintro"><span>${icon('event', 16)} 今週</span><strong>${weekStart.slice(5).replace('-', '/')} – ${shift(weekStart, 6).slice(5).replace('-', '/')}</strong></div><div class="week">${week}</div></div>
 <form id="quick" class="quick-entry">
     <label for="quicktext">${icon('inbox',18)} クイック入力</label>
@@ -167,7 +166,7 @@ function home() {
     <button class="primary">${icon('send',16)} 保存</button>
     ${btn('未整理 ' + unread + ' 件', 'nav:inbox', 'pill', 'inbox')}
 </form>
-<div class="grid">${panel('今日の予定', 'event', `<div id="agenda" data-date="${d}">${agendaRows(agenda)}</div>` + btn('予定を追加', 'new:event', 'addline', 'plus'), 'day:' + d, '日別表示')}${panel('今日のタスク', 'task', `<div class="counts">${btn('期限切れ ' + overdueCount, 'tasks:期限切れ', overdueStyle)}${btn('今日 ' + active.filter(t => bucket(t) === '今日').length, 'tasks:今日', 'pill')}${btn('期限なし ' + active.filter(t => !t.due).length, 'tasks:期限なし', 'pill')}</div>` + rows(todo, '今日が期限のタスクはありません') + btn('タスクを追加', 'new:task', 'addline', 'plus'), 'nav:task')}${panel('直近の予定', 'clock', rows(later.slice(0, 4), '明日以降の予定はありません'), 'nav:event', 'カレンダー')}${panel('カテゴリ', 'category', `<div class="catgrid">${categoryList}</div>`, 'nav:category', '管理')}</div>`;
+<div class="grid">${panel('今日の予定', 'event', `<div id="agenda" data-date="${d}">${agendaRows(agenda)}</div>` + btn('予定を追加', 'new:event', 'addline', 'plus'), 'day:' + d, '日別表示')}${panel('今日のタスク', 'task', `<div class="counts">${btn('期限切れ ' + overdueCount, 'tasks:期限切れ', overdueStyle)}${btn('今日 ' + active.filter(t => bucket(t) === '今日').length, 'tasks:今日', 'pill')}${btn('期限なし ' + active.filter(t => !t.due).length, 'tasks:期限なし', 'pill')}</div>` + rows(todo, '今日が期限のタスクはありません') + btn('タスクを追加', 'new:task', 'addline', 'plus'), 'nav:task')}${panel('直近の予定', 'clock', rows(later.slice(0, 4), '明日以降の予定はありません'), 'nav:event', 'カレンダー')}${wishList(true)}</div>`;
 }
 let shopQuery = '', shopCategory = '';
 function shoppingResults() {
@@ -194,13 +193,20 @@ function shoppingList() {
         <div id="shop-results">${shoppingResults()}</div>
     </section>`;
 }
-function wishList() {
+function wishList(preview = false) {
     const wishes = items('wish').sort((a,b) => b.updated.localeCompare(a.updated));
+    const pending = wishes.filter(w => !w.done);
+    const message = 'やりたいことを追加しましょう';
+    if (preview) {
+        return panel('やりたいことリスト', 'wish',
+            rows(pending.slice(0, 5), message) + btn('やりたいことを追加', 'new:wish', 'addline', 'plus'),
+            'tasks:wish');
+    }
     const done = wishes.filter(w => w.done);
     return `<section class="card" id="wishes" aria-labelledby="wish-title">
         <div class="panelhead"><h2 id="wish-title"><span class="panelicon">${icon('wish')}</span>やりたいことリスト</h2>
             ${btn('追加','new:wish','primary','plus')}</div>
-        <div id="pending-wishes">${rows(wishes.filter(w => !w.done), 'やりたいことを追加しましょう')}</div>
+        <div id="pending-wishes">${rows(pending, message)}</div>
         <details id="achieved" ${$('#achieved')?.open ? 'open' : ''}>
             <summary>達成済み（${done.length}件）</summary>${rows(done, '達成済みの項目はありません')}
         </details>
@@ -216,7 +222,7 @@ function list() {
         rs = rs.filter(t => t.organized === (f === '整理済み'));
     rs = rs.filter(t => (!catFilter || t.cat === catFilter) && (!prioFilter || t.priority === prioFilter) && [t.title, t.body, t.tags, cat(t.cat)?.name].join(' ').toLowerCase().includes(query.toLowerCase()));
     rs.sort((a, b) => (route === 'task' && sort === '期限順' ? (a.due || '9999').localeCompare(b.due || '9999') : route === 'task' && sort === '優先度順' ? ['高', '中', '低', '未設定'].indexOf(a.priority) - ['高', '中', '低', '未設定'].indexOf(b.priority) : 0) || b.updated.localeCompare(a.updated));
-    return heading(names[route], sub[route], btn('追加', 'new:' + route, 'primary', 'plus')) + `<div class="tabs">${options.map(o => btn(o, 'filter:' + o, f === o ? 'selected' : '')).join('')}</div><section class="card"><div class="tools"><label class="search">${icon('search')}<input id="query" aria-label="検索" placeholder="キーワードで検索" value="${esc(query)}"></label><select id="catfilter" aria-label="カテゴリ絞り込み">${opt([['', '全カテゴリ'], ...state.categories.map(c => [c.id, c.name])], catFilter)}</select>${route === 'task' ? `<select id="priofilter" aria-label="優先度絞り込み">${opt([['', '全優先度'], ...priorities], prioFilter)}</select><select id="sort" aria-label="並べ替え">${opt(['期限順', '優先度順', '更新順'], sort)}</select>` : ''}</div><div id="results">${rows(rs)}</div></section>` + (route === 'task' ? shoppingList() + wishList() : '');
+    return heading(names[route], sub[route], btn('追加', 'new:' + route, 'primary', 'plus')) + `<div class="tabs">${options.map(o => btn(o, 'filter:' + o, f === o ? 'selected' : '')).join('')}</div><section class="card"><div class="tools"><label class="search">${icon('search')}<input id="query" aria-label="検索" placeholder="キーワードで検索" value="${esc(query)}"></label><select id="catfilter" aria-label="カテゴリ絞り込み">${opt([['', '全カテゴリ'], ...state.categories.map(c => [c.id, c.name])], catFilter)}</select>${route === 'task' ? `<select id="priofilter" aria-label="優先度絞り込み">${opt([['', '全優先度'], ...priorities], prioFilter)}</select><select id="sort" aria-label="並べ替え">${opt(['期限順', '優先度順', '更新順'], sort)}</select>` : ''}</div><div id="results">${rows(rs)}</div></section>` + (route === 'task' ? wishList() + shoppingList() : '');
 }
 function calendar() {
     const first = mode === '月' ? focus.slice(0, 8) + '01' : focus, start = shift(first, -((dayOf(first).getUTCDay() + 6) % 7));
@@ -261,10 +267,11 @@ function render() {
 function locationRead() {
     const [r, id] = location.hash.slice(1).split('/').map(decodeURIComponent);
     const jumpToShop = r === 'shop' || (r === 'task' && id === 'shop');
+    const jumpToWish = r === 'task' && id === 'wish';
     if (r === 'shop') history.replaceState(history.state, '', '#task/shop');
     route = jumpToShop ? 'task' : Object.hasOwn(names, r) ? r : 'home';
     selected = id || '';
-    filter = route === 'task' && !jumpToShop ? selected : '';
+    filter = route === 'task' && !jumpToShop && !jumpToWish ? selected : '';
     shopQuery = shopCategory = '';
     if (route === 'event' && /^\d{4}-\d{2}-\d{2}$/.test(selected) && Number.isFinite(+dayOf(selected))) {
         focus = selected;
@@ -278,6 +285,7 @@ function locationRead() {
     prioFilter = '';
     render();
     if (jumpToShop) $('#shopping').scrollIntoView();
+    else if (jumpToWish) $('#wishes').scrollIntoView();
     else window.scrollTo(0, 0);
     cloud.view();
 }

@@ -591,7 +591,7 @@ textarea {
 .tools {
   margin-bottom:15px;
 }
-#shopping {scroll-margin-top:16px}
+#shopping,#wishes {scroll-margin-top:16px}
 #shopping .panelhead {gap:8px}
 #shopping .primary {white-space:nowrap}
 .shop-total {
