@@ -33,8 +33,10 @@ async function syncTransaction(install) {
 export const syncStore={
     read:()=>syncTransaction(),
     install:(original,data,meta,prior,choice)=>syncTransaction((store,local,last)=>{
-        if(JSON.stringify(original)!==JSON.stringify(local)||last?.at!==prior?.at)
-            throw Error('同期中に端末の内容が変わりました。もう一度同期してください。');
+        if(JSON.stringify(last)!==JSON.stringify(prior))
+            throw Error('別の画面で同期されました。もう一度同期してください。');
+        if(JSON.stringify(original)!==JSON.stringify(local))
+            throw Object.assign(Error('同期中に端末の内容が変わりました。もう一度同期してください。'), {code:'local_changed'});
         store.put(validate(data),'state');
         store.put(meta,'cloud-base');
     }),

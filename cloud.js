@@ -89,7 +89,7 @@ export function merge(base,left,right,choice){
     return validate({version:1,categories,items,settings});
 }
 export async function synchronize(store,call,binding,approve,choice){
-    const {local,meta}=await store.read();
+    let {local,meta}=await store.read();
     if(meta && meta.binding!==binding) throw Error('このブラウザは別の接続先に紐づいています。別のブラウザプロファイルを使用してください。');
     for(let attempt=0;attempt<3;attempt++){
         const {payload,revision,linked}=await call('snapshot');
@@ -104,7 +104,22 @@ export async function synchronize(store,call,binding,approve,choice){
             throw e;
         }
         const details={binding,base:merged,at:now()};
-        await store.install(local,combined,details,meta,choice);
+        try {
+            await store.install(local,combined,details,meta,choice);
+        } catch (error) {
+            // The server acknowledged our exact snapshot, but the user kept
+            // editing before IndexedDB could save the acknowledgement.
+            if (error.code!=='local_changed' || !meta || choice ||
+                same(payload,merged) || !same(projection(local),merged)) throw error;
+            const latest=await store.read();
+            if(!same(latest.meta,meta)) throw error;
+            // Compare-and-swap only the sync base. Preserve all subsequent edits.
+            await store.install(latest.local,latest.local,details,meta);
+            if(attempt===2) throw error;
+            local=latest.local;
+            meta=details;
+            continue;
+        }
         return {data:combined,linked,at:details.at};
     }
     throw Error('ほかの端末が更新中です。再同期してください。');
