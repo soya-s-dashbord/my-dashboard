@@ -1,6 +1,6 @@
 const prefix = 'my-dashboard:' + self.registration.scope + ':'
-const cacheName = prefix + '8f0ea0e4cc12161d'
-const assets = ["index.html", "model.js", "supabase/functions/_shared/model.js", "cloud.js", "integrations.js", "session.js", "storage.js", "view.js", "app.js", "style.css", "icon.svg", "icon-192.png", "icon-512.png", "icon-maskable-512.png", "favicon.png", "apple-touch-icon.png", "manifest.webmanifest"]
+const cacheName = prefix + '5b49f64394412d4b'
+const assets = ["index.html", "model.js", "supabase/functions/_shared/model.js", "cloud.js", "integrations.js", "session.js", "storage.js", "view.js", "app.js", "style.css", "icon.svg", "icon-192.png", "icon-512.png", "icon-maskable-192.png", "icon-maskable-512.png", "favicon.png", "apple-touch-icon.png", "manifest.webmanifest"]
 self.addEventListener('install', event => {
   if (self.skipWaiting) event.waitUntil(self.skipWaiting())
   event.waitUntil(caches.open(cacheName).then(cache => cache.addAll(assets.map(path =>
